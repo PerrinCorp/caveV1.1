@@ -566,3 +566,18 @@ svg:not([width]) { width: 1.25em; height: 1.25em; flex: none; }
 .serve-temps dt { color: var(--text-2); }
 .serve-temps dd { margin: 0; text-align: right; font-weight: 600; }
 .tonight-tip { font-size: var(--t-xs); color: var(--laiton-clair); margin: 0; }
+
+/* Fiche vin : bandeau photo de la région, étiquette au premier plan */
+.wine-hero { position: relative; border-radius: var(--r-lg); overflow: hidden; background: #160C10; isolation: isolate; min-height: 300px; display: grid; align-items: end; }
+.wine-hero .ph::after { background: linear-gradient(0deg, rgb(18 10 13 / .92) 0%, rgb(18 10 13 / .7) 50%, rgb(18 10 13 / .4) 100%); }
+.wine-hero-inner { position: relative; z-index: 1; display: grid; gap: var(--s4); padding: var(--s4); }
+.wine-hero h1 { font-size: clamp(1.75rem, 4vw, 2.5rem); overflow-wrap: anywhere; }
+.wine-hero .wine-detail-visual { max-width: 220px; box-shadow: 0 10px 30px rgb(0 0 0 / .45); border: 1px solid rgb(255 255 255 / .16); }
+.wine-hero .badge { background: rgb(0 0 0 / .3); }
+.wine-hero { --st-urgence: #FF9A9A; --st-rapidement: #F0A24B; --st-apogee: #C9B0F0; --st-pret: #8FDA9E; --st-garde: #9CC2F5; --st-nr: #C4CCCD; }
+@media (min-width: 720px) {
+  .wine-hero { min-height: 340px; }
+  .wine-hero .ph::after { background: linear-gradient(90deg, rgb(18 10 13 / .9) 0%, rgb(18 10 13 / .72) 55%, rgb(18 10 13 / .35) 100%); }
+  .wine-hero-inner { grid-template-columns: 260px minmax(0, 1fr); align-items: end; padding: var(--s6); gap: var(--s6); }
+  .wine-hero .wine-detail-visual { max-width: none; }
+}

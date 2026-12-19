@@ -6,6 +6,8 @@ import { WineForm } from '../components/WineForm'
 import { AvecBienServir, TemperatureVin } from '../components/BienServir'
 import { CASE_CARAFE, CONSEIL_CARAFE } from '../content/service'
 import { DemandeVinsButton } from '../components/WineRequests'
+import { Photo } from '../lib/photos'
+import { photoRegion } from '../lib/regions'
 import { useCaveCtx } from '../lib/cavectx'
 import { useToast } from '../lib/toast'
 import type { CaveLine, Tasting } from '../lib/types'
@@ -256,28 +258,34 @@ export function WineDetail({ base }: { base: string }) {
   const moves = d.movements.filter((m) => m.lineId === l.id && !m.supprimeLe).sort((a, b) => b.date.localeCompare(a.date) || b.creeLe.localeCompare(a.creeLe))
   const comments = d.comments.filter((c) => c.lineId === l.id).sort((a, b) => a.date.localeCompare(b.date))
   const mine = (auteur: string) => auteur === store.session.id
+  const pr = photoRegion(l)
 
   return (
     <AvecBienServir>
     <div className="stack-lg">
       <div className="stack">
         <Link to={`${base}/catalogue`} className="row small">{Icon.back} Retour à la cave</Link>
-        <div className="two-col" style={{ alignItems: 'start' }}>
-          <div className="stack">
-            <div className="wine-detail-visual"><WineVisual line={l} sizes="(min-width: 900px) 420px, 100vw" /></div>
-            <div>
-              <h1 style={{ marginBottom: 4 }}>{l.cuvee}</h1>
-              <p className="muted" style={{ margin: 0 }}>{l.domaine} · {fmtMillesime(l.millesime)} · {fmtFormat(l.formatCl)}</p>
+        <section className="wine-hero on-photo" aria-labelledby="wine-title">
+          <div className="ph"><Photo k={pr.kind === 'region' ? `region-${pr.key}` : 'vignes'} priority sizes="(min-width: 1200px) 900px, 100vw" /></div>
+          <div className="wine-hero-inner">
+            <div className="wine-detail-visual"><WineVisual line={l} sizes="(min-width: 900px) 320px, 100vw" /></div>
+            <div className="stack" style={{ minWidth: 0 }}>
+              <div>
+                <h1 id="wine-title" style={{ marginBottom: 4 }}>{l.cuvee}</h1>
+                <p className="muted" style={{ margin: 0 }}>{l.domaine} · {fmtMillesime(l.millesime)} · {fmtFormat(l.formatCl)}</p>
+              </div>
+              <div className="row">
+                <span className="dot" style={{ background: colorCss(l.couleur) }} aria-hidden="true" /> <span className="small">{couleurLabel(l.couleur)}</span>
+                <StatusBadge st={st} />
+                {l.origine === 'conseiller' && <span className="badge" style={{ ['--c' as string]: 'var(--creme)' }}>Ajouté par le conseiller</span>}
+                {row.aVerifier && <span className="badge" style={{ ['--c' as string]: 'var(--st-rapidement)' }}>Stock à vérifier</span>}
+              </div>
+              <div className="small">{note == null ? 'Pas encore noté' : <>Note moyenne <b className="num">{fmtNote(note)}</b> sur 5 · {nNotes} dégustation{nNotes > 1 ? 's' : ''} notée{nNotes > 1 ? 's' : ''}</>}</div>
+              <p className="xs muted" style={{ margin: 0 }}>Paysage : {pr.kind === 'generale' ? 'vignoble' : pr.source === 'pays' ? `vignoble, ${pr.nom}` : pr.nom}</p>
             </div>
-            <div className="row">
-              <span className="dot" style={{ background: colorCss(l.couleur) }} aria-hidden="true" /> <span className="small">{couleurLabel(l.couleur)}</span>
-              <StatusBadge st={st} />
-              {l.origine === 'conseiller' && <span className="badge" style={{ ['--c' as string]: 'var(--primary)' }}>Ajouté par le conseiller</span>}
-              {row.aVerifier && <span className="badge" style={{ ['--c' as string]: 'var(--st-rapidement)' }}>Stock à vérifier</span>}
-            </div>
-            <div className="small">{note == null ? 'Pas encore noté' : <>Note moyenne <b className="num">{fmtNote(note)}</b> sur 5 · {nNotes} dégustation{nNotes > 1 ? 's' : ''} notée{nNotes > 1 ? 's' : ''}</>}</div>
           </div>
-          <div className="stack">
+        </section>
+        <div className="cards two" style={{ alignItems: 'start' }}>
             <div className="panel stack">
               <div className="row-between"><h3 style={{ margin: 0 }}>Fenêtre de dégustation</h3></div>
               <Frise big line={l} />
@@ -296,7 +304,6 @@ export function WineDetail({ base }: { base: string }) {
                 <button className="btn btn-line" onClick={() => setMode('move')}>Autre mouvement</button>
               </div>
             </div>
-          </div>
         </div>
       </div>
 

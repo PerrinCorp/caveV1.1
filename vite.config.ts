@@ -38,7 +38,7 @@ export default defineConfig(({ command, mode }) => {
           {
             urlPattern: ({ url }) => url.pathname.startsWith('/photos/'),
             handler: 'CacheFirst',
-            options: { cacheName: 'photos', expiration: { maxEntries: 60, maxAgeSeconds: 60 * 60 * 24 * 180 } },
+            options: { cacheName: 'photos', expiration: { maxEntries: 120, maxAgeSeconds: 60 * 60 * 24 * 180 } },
           },
           {
             urlPattern: ({ url }) => url.pathname.includes('/storage/v1/object/'),

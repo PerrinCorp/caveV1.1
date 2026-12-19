@@ -1,15 +1,18 @@
 import type { CSSProperties } from 'react'
 import type { Couleur } from './types'
+import type { RegionKey } from './regions'
 
 /** Photos du site : Unsplash (licence Unsplash, usage commercial gratuit). Crédits dans CREDITS et sur /legal/credits-photos. */
 export type PhotoKey =
   | 'hero' | 'cave-bouteilles' | 'cave-futs' | 'cave-couloir' | 'sommelier' | 'vignes' | 'raisins'
   | 'soiree' | 'accords' | 'verre-bokeh' | 'vin-rouge' | 'vin-blanc' | 'vin-rose' | 'vin-orange'
+  | `region-${RegionKey}`
 
 const WIDTHS: Partial<Record<PhotoKey, [number, number]>> = {
   hero: [1000, 2000], 'vin-rouge': [320, 640], 'vin-blanc': [320, 640], 'vin-rose': [320, 640], 'vin-orange': [320, 640],
 }
-const widths = (k: PhotoKey) => WIDTHS[k] ?? [700, 1400]
+/** Photos de région (fiche vin) : 800 et 1600 px. */
+const widths = (k: PhotoKey): [number, number] => WIDTHS[k] ?? (k.startsWith('region-') ? [800, 1600] : [700, 1400])
 export const photoUrl = (k: PhotoKey, large = true) => `/photos/${k}-${widths(k)[large ? 1 : 0]}.webp`
 export const photoSrcSet = (k: PhotoKey) => widths(k).map((w) => `/photos/${k}-${w}.webp ${w}w`).join(', ')
 
