@@ -11,10 +11,11 @@ En mode démo (variables Supabase vides), les données sont locales à l'apparei
 
 ## Brancher Supabase
 
-1. Créer un projet Supabase, exécuter `supabase/migrations/0001_init.sql` puis `0002_security.sql`.
+1. Créer un projet Supabase, exécuter `supabase/migrations/0001_init.sql`, `0002_security.sql` puis `0003_feedback_benjamin.sql`.
 2. Copier `.env.example` vers `.env` et renseigner `VITE_SUPABASE_URL` et `VITE_SUPABASE_ANON_KEY`. Ne jamais y mettre la clé `service_role`. Sans ces deux valeurs, `npm run build` s'arrête, sauf si `VITE_DEMO=true` (version de démo).
 3. Déployer les fonctions (secrets : `SITE_URL`, service role) :
    - `supabase/functions/invite-client` : seul moyen de créer un compte client.
+   - `supabase/functions/notify-wine-request` : emplacement de la notification e-mail des demandes de vins. Elle n'envoie encore rien ; voir l'en-tête du fichier pour la brancher, puis `VITE_NOTIFY_WINE_REQUESTS=true`.
    - `supabase/functions/send-contact` : seul point d'entrée du formulaire de contact (5 messages par heure et par adresse IP). Facultatif : `TURNSTILE_SECRET` pour un captcha Cloudflare Turnstile (à définir seulement après avoir ajouté le widget Turnstile au formulaire, sinon tous les envois sont refusés), `RATE_SALT` pour l'empreinte des adresses IP.
 4. Créer le compte conseiller dans Supabase Auth, puis : `insert into profiles (id, role, prenom, nom, statut) values ('<uuid>', 'admin', 'Benjamin', 'Peterkenne', 'actif');`
 5. Dans Auth, régler l'URL de redirection sur `<site>/activer`.
@@ -31,6 +32,19 @@ En mode démo (variables Supabase vides), les données sont locales à l'apparei
 - Back-office : tableau de bord, clients et invitations, fiche 360 (synthèse, cave modifiable, consommation, soirées, notes internes, journal), demandes de soirée, messages, services et articles.
 - PWA : manifeste, service worker, installation guidée (iPhone inclus), consultation et saisie hors-ligne avec file d'attente et synchronisation, bandeau de mise à jour.
 - Règles : RG-01 à RG-06, RG-08 (journal d'audit côté base), RG-10, RG-14 (statut "à valider"), RG-17, RG-21. Sécurité par ligne (RLS) : un client ne voit jamais la cave d'un autre.
+
+## Feedback de Benjamin (décembre 2026)
+
+Un commit par point (`git log`). Décisions confirmées : abonnement récurrent, accès coupé à la date de fin ; le module des soirées accords mets-vins est conservé ; correspondance des stades de la vue Carré validée.
+
+1. **Deux offres.** « Accès à Ma cave » (abonnement) mise en avant sur l'accueil, la page Services et l'appel final ; « Déplacement et inventaire de cave » en option discrète, bouton « Demander un inventaire sur place ». Les trois anciens services sont retirés (seed et migration 0003). Fin d'abonnement (`clients.fin_acces`) saisie sur la fiche client, visible dans la liste avec un repère à 30 jours ; le client voit un rappel dans les 30 jours ; l'accès est coupé ensuite côté serveur (`my_client_id()`, migration 0002) et en démo.
+2. **Vins à boire jeunes.** Potentiel de garde sur la fiche vin (`garde` : `garde` ou `jeune`). « À boire dans les N ans » (1 à 10) depuis le millésime, ou l'année d'achat si non millésimé. Logique dans `src/lib/wine.ts` (`statut`, `validerPeriode`, `periodeJeune`).
+3. **Panneau « Bien servir ».** Contenu dans `src/content/service.ts` ; colonne sur ordinateur (1200 px et plus), tiroir ailleurs. Case « Ouvrir ou carafer environ 2 h avant » (`cave_lines.carafer`), reprise dans « Ce soir, ouvrez ».
+4. **Demandes d'achat de vin.** Bouton « Demander des vins » (tableau de bord, catalogue), table `wine_requests`, page admin « Demandes de vins », compteur, onglet sur la fiche 360, liste dans le profil. Minimum de commande : paramètre du site (`site_settings`), modifiable sur la page admin.
+5. **Photo de la région.** Bandeau sur la fiche vin ; correspondance et repli dans `src/lib/regions.ts` ; l'image par défaut d'un pays est celle d'une de ses régions ; image générale : `vignes`.
+6. **Vue « Carré ».** Sélecteur Liste / Carré dans le catalogue (`vue=carre` dans l'adresse), stades par `stade()` dans `src/lib/wine.ts`.
+
+Mode démo : la clé de stockage passe à `cave-demo-v2`, les données de démo sont donc recréées au premier chargement.
 
 ## Reste à faire (lot 1)
 

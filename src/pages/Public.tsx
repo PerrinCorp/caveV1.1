@@ -474,15 +474,15 @@ export function Legal() {
     return (
       <div className="container page-head stack">
         <h1>Crédits photos</h1>
-        <p>Les photos du site proviennent d'Unsplash et sont utilisées sous la <a href="https://unsplash.com/license" target="_blank" rel="noreferrer">licence Unsplash</a>. Merci à leurs auteurs.</p>
+        <p>Les photos d'ambiance proviennent d'Unsplash et sont utilisées sous la <a href="https://unsplash.com/license" target="_blank" rel="noreferrer">licence Unsplash</a>. Les photos de régions viticoles proviennent de Wikimedia Commons et sont dans le domaine public ou sous licence CC0. Merci à leurs auteurs.</p>
         <div className="table-wrap">
           <table>
-            <thead><tr><th>Photo</th><th>Sujet</th><th>Auteur</th></tr></thead>
+            <thead><tr><th>Photo</th><th>Sujet</th><th>Auteur et source</th></tr></thead>
             <tbody>{CREDITS.map((c) => (
               <tr key={c.k}>
                 <td style={{ width: 96 }}><Photo k={c.k} sizes="80px" style={{ width: 80, height: 54, objectFit: 'cover', borderRadius: 6 }} /></td>
                 <td>{c.sujet}</td>
-                <td><a href={c.url} target="_blank" rel="noreferrer">{c.auteur}, sur Unsplash</a></td>
+                <td><a href={c.url} target="_blank" rel="noreferrer">{c.auteur}, {c.licence ? `Wikimedia Commons, ${c.licence === 'CC0' ? 'CC0' : 'domaine public'}` : 'sur Unsplash'}</a></td>
               </tr>
             ))}</tbody>
           </table>

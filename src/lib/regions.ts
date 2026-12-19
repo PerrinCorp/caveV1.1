@@ -89,7 +89,9 @@ export type PhotoRegion =
  * Régions dont la photo est présente dans public/photos (licence vérifiée, crédits renseignés).
  * Une région reconnue sans photo passe au repli suivant (pays, puis image générale).
  */
-export const PHOTOS_DISPONIBLES = new Set<RegionKey>([])
+export const PHOTOS_DISPONIBLES = new Set<RegionKey>([
+  'alsace', 'beaujolais', 'bordeaux', 'bourgogne', 'champagne', 'jura', 'languedoc', 'loire', 'provence', 'rhone', 'savoie', 'sudouest', 'toscane', 'piemont', 'venetie', 'rioja', 'douro', 'wachau',
+])
 
 /** Repli : région, appellation, pays, image générale. */
 export function photoRegion(l: Pick<CaveLine, 'region' | 'appellation' | 'pays'>): PhotoRegion {

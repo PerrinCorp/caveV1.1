@@ -4,7 +4,7 @@
 
 **Objet à lire en premier.** La fenêtre de dégustation d'un vin (la frise) et son statut. Elle apparaît sur l'accueil (panneau en verre), sur chaque carte, sur la fiche vin et dans « Ce soir, ouvrez » du tableau de bord client.
 
-**Action principale.** Client : « J'ouvre ». Visiteur : « Découvrir mes services ».
+**Action principale.** Client : « J'ouvre ». Visiteur : « Découvrir l'abonnement » (offre « Accès à Ma cave »).
 
 ## Direction
 
@@ -35,6 +35,11 @@ Josefin Sans (graisse 600) pour les titres et noms de vins (titre d'accueil jusq
 - **Carte d'article** : photo 16:10 choisie selon la catégorie.
 - **Carte de vin** : photo de l'étiquette si elle existe, sinon photo de verre selon la couleur.
 - **Bandeau de page** : photo plein cadre de 340 à 400 px sous un en-tête transparent.
+- **Offres** : l'abonnement en grande tuile photo ; toute autre offre en ligne secondaire sur fond papier (« Option, sur demande »), jamais en tuile de même niveau.
+- **Bandeau de fiche vin** : photo de la région d'origine sous voile sombre, nom du vin en crème, photo de l'étiquette au premier plan. Statuts en variantes claires, comme sur le verre.
+- **Panneau « Bien servir »** : colonne latérale de 280 px à partir de 1200 px (catalogue, fiche vin), tiroir ouvert par le bouton « Bien servir » en dessous.
+- **Vue Carré** : un carré de 26 px par bouteille, couleur du vin, blocs par stade avec un filet de couleur de statut (garde, prêt, urgence, non renseigné). Sous 720 px : un carré de 48 px par référence avec le nombre.
+- **Emplacement à fournir** : filet pointillé et mention « à fournir » (`.todo`, `.placeholder`). Jamais de texte inventé à la place.
 
 ## Mouvement
 
@@ -47,7 +52,7 @@ Josefin Sans (graisse 600) pour les titres et noms de vins (titre d'accueil jusq
 
 ## Photos
 
-Unsplash, licence Unsplash. Fichiers WebP en deux tailles dans `public/photos/`, crédits dans `public/photos/CREDITS.md` et sur `/legal/credits-photos`. Aucune photo de personne ne représente Benjamin : le portrait et les photos de soirées réelles restent des emplacements marqués.
+Unsplash (licence Unsplash) pour les photos d'ambiance ; photos de région : Wikimedia Commons en CC0 ou domaine public. Fichiers WebP en deux tailles dans `public/photos/`, crédits dans `public/photos/CREDITS.md` et sur `/legal/credits-photos`. Aucune photo de personne ne représente Benjamin : le portrait et les photos de soirées réelles restent des emplacements marqués.
 
 ## Défauts interdits
 
