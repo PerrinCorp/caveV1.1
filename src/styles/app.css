@@ -581,3 +581,30 @@ svg:not([width]) { width: 1.25em; height: 1.25em; flex: none; }
   .wine-hero-inner { grid-template-columns: 260px minmax(0, 1fr); align-items: end; padding: var(--s6); gap: var(--s6); }
   .wine-hero .wine-detail-visual { max-width: none; }
 }
+
+/* Vue « Carré » : la cave vue de face, un carré par bouteille */
+.vue-toggle .chip { min-height: 40px; }
+.carre-bloc { display: grid; gap: var(--s3); }
+.carre-bloc h2 { font-size: var(--t-lg); }
+.casier { list-style: none; margin: 0; padding: var(--s3); display: flex; flex-wrap: wrap; gap: 6px; background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); }
+.casier li { display: contents; }
+.casier-ref { display: inline-flex; flex-wrap: wrap; gap: 4px; border-radius: 6px; text-decoration: none; color: inherit; padding: 2px; }
+.casier-ref:hover { background: var(--surface-2); }
+.casier-unites { display: contents; }
+.sq { display: inline-block; width: 26px; height: 26px; border-radius: 4px; background: var(--c); box-shadow: inset 0 0 0 1px rgb(0 0 0 / .18); }
+.sq.blanc { box-shadow: inset 0 0 0 1px rgb(0 0 0 / .3); }
+.sq.mini { width: 12px; height: 12px; border-radius: 3px; }
+.sq.groupe { display: none; }
+.carre-bloc.stade-jeunesse .casier { border-left: 4px solid var(--st-garde); }
+.carre-bloc.stade-maturite .casier { border-left: 4px solid var(--st-pret); }
+.carre-bloc.stade-declin .casier { border-left: 4px solid var(--st-urgence); }
+.carre-bloc.stade-non_renseigne .casier { border-left: 4px solid var(--st-nr); border-style: dashed; border-left-style: solid; }
+/* Téléphone : un carré de 48 px par référence, avec le nombre de bouteilles */
+@media (max-width: 719px) {
+  .casier { gap: 8px; }
+  .casier-unites { display: none; }
+  .sq.groupe { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 6px; }
+  .sq.groupe b { font-size: var(--t-sm); color: #fff; text-shadow: 0 1px 2px rgb(0 0 0 / .6); }
+  .sq.groupe.blanc b { color: #2A2410; text-shadow: none; }
+  .casier-ref { padding: 0; }
+}

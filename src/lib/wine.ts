@@ -91,6 +91,30 @@ export function statut(l: Pick<CaveLine, 'debut' | 'fin' | 'apogeeDebut' | 'apog
   return 'pret'
 }
 
+/** Stades d'évolution de la vue « Carré », dans l'ordre de lecture. */
+export type Stade = 'jeunesse' | 'maturite' | 'declin' | 'non_renseigne'
+export const STADES: { key: Stade; label: string }[] = [
+  { key: 'jeunesse', label: 'Jeunesse' },
+  { key: 'maturite', label: 'Maturité' },
+  { key: 'declin', label: 'Déclin' },
+  { key: 'non_renseigne', label: 'Non renseigné' },
+]
+/**
+ * Correspondance statut → stade (validée par Benjamin) :
+ * Jeunesse = En garde ; Maturité = Prêt à boire et Apogée ; Déclin = À boire rapidement et À boire d'urgence ;
+ * Non renseigné à part. Un vin « À boire jeune » est Prêt à boire jusqu'à l'année limite (Maturité), puis Déclin :
+ * c'est déjà ce que donne statut(). Une référence épuisée n'a pas de stade.
+ */
+export function stade(st: StatutKey): Stade | null {
+  switch (st) {
+    case 'en_garde': return 'jeunesse'
+    case 'pret': case 'apogee': return 'maturite'
+    case 'rapidement': case 'urgence': return 'declin'
+    case 'non_renseigne': return 'non_renseigne'
+    case 'epuisee': return null
+  }
+}
+
 export const quantiteOf = (movements: Movement[], lineId: string) =>
   movements.filter((m) => m.lineId === lineId && !m.supprimeLe).reduce((s, m) => s + m.qty, 0)
 

@@ -12,7 +12,7 @@ import { useCaveCtx } from '../lib/cavectx'
 import { useToast } from '../lib/toast'
 import type { CaveLine, Tasting } from '../lib/types'
 import {
-  ACCORDS, COULEURS, FORMATS, STATUTS, TYPES, anneeDepart, ansJeune, couleurLabel, estJeune, fmtDate, fmtEuro, fmtFormat, fmtMillesime, fmtNote, periodeJeune, rows,
+  ACCORDS, COULEURS, FORMATS, STADES, STATUTS, TYPES, anneeDepart, plural, stade, ansJeune, couleurLabel, estJeune, fmtDate, fmtEuro, fmtFormat, fmtMillesime, fmtNote, periodeJeune, rows,
   type Row, type StatutKey,
 } from '../lib/wine'
 
@@ -86,6 +86,54 @@ function OptionGroup({ label, name, options, value, onChange }: { label: string;
   )
 }
 
+/** Info-bulle d'un carré : statut et fenêtre de dégustation. */
+function bulle(r: Row) {
+  const l = r.line
+  const periode = l.debut == null ? 'période idéale non renseignée'
+    : estJeune(l) && l.fin != null ? `à boire avant ${l.fin}`
+    : `période idéale de ${l.debut} à ${l.fin ?? 'sans limite connue'}${l.apogeeDebut != null ? `, apogée de ${l.apogeeDebut} à ${l.apogeeFin}` : ''}`
+  return `${l.cuvee}, ${l.domaine}, ${fmtMillesime(l.millesime)} : ${STATUTS[r.st].label}, ${periode}`
+}
+
+/**
+ * Vue « Carré » : la cave vue de face, un carré par bouteille, rangée par stade d'évolution.
+ * Sur téléphone, les carrés d'une même référence sont regroupés en un seul carré avec un nombre (cible de 48 px).
+ */
+function VueCarre({ list, base }: { list: Row[]; base: string }) {
+  const blocs = STADES.map((s) => ({ ...s, rows: list.filter((r) => r.qty > 0 && stade(r.st) === s.key) }))
+    .filter((b) => b.rows.length > 0)
+  if (!blocs.length) return <Empty title="Aucune bouteille en cave">Les vins épuisés n'apparaissent pas dans la vue Carré.</Empty>
+  return (
+    <div className="carre stack-lg">
+      {blocs.map((b) => {
+        const n = b.rows.reduce((s, r) => s + r.qty, 0)
+        return (
+          <section key={b.key} className={'carre-bloc stade-' + b.key} aria-labelledby={'st-' + b.key}>
+            <div className="row-between">
+              <h2 id={'st-' + b.key} style={{ margin: 0 }}>{b.label} <span className="muted small num">{plural(n, 'bouteille')}</span></h2>
+              {b.key === 'non_renseigne' && <Link to={`${base}/vin/${b.rows[0].line.id}?modifier=1`} className="small">Compléter la période idéale</Link>}
+            </div>
+            {b.key === 'non_renseigne' && <p className="xs muted" style={{ margin: 0 }}>Touchez un carré pour ouvrir la fiche, puis Modifier pour renseigner la période idéale.</p>}
+            <ul className="casier" role="list">
+              {b.rows.map((r) => (
+                <li key={r.line.id}>
+                  <Link to={`${base}/vin/${r.line.id}${b.key === 'non_renseigne' ? '?modifier=1' : ''}`} className="casier-ref" title={bulle(r)}
+                    aria-label={`${r.line.cuvee}, ${r.line.domaine}, ${fmtMillesime(r.line.millesime)}, ${plural(r.qty, 'bouteille')}. Stade : ${b.label}, ${STATUTS[r.st].label}.`}
+                    style={{ ['--c' as string]: colorCss(r.line.couleur) }}>
+                    <span className="casier-unites" aria-hidden="true">{Array.from({ length: r.qty }, (_, i) => <i key={i} className={'sq ' + r.line.couleur} />)}</span>
+                    <span className={'sq groupe ' + r.line.couleur} aria-hidden="true"><b className="num">{r.qty}</b></span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )
+      })}
+      <div className="legend" aria-hidden="true">{COULEURS.map((c) => <span key={c.value}><i className={'sq mini ' + c.value} style={{ ['--c' as string]: c.css }} />{c.label}</span>)}</div>
+    </div>
+  )
+}
+
 export function Catalogue({ base, title = 'Ma cave' }: { base: string; title?: string }) {
   const { store, state } = useCaveCtx()
   const [sp, setSp] = useSearchParams()
@@ -93,6 +141,8 @@ export function Catalogue({ base, title = 'Ma cave' }: { base: string; title?: s
   const [opening, setOpening] = useState<Row | null>(null)
   const f = readFilters(sp)
   const tri = (sp.get('tri') as Tri) || 'urgence'
+  const vue = sp.get('vue') === 'carre' ? 'carre' : 'liste'
+  const keep = { ...(tri !== 'urgence' ? { tri } : {}), ...(vue === 'carre' ? { vue } : {}) }
   const all = useMemo(() => rows(state.data), [state.data])
 
   const set = (patch: Record<string, string | string[] | boolean | null>) => {
@@ -154,6 +204,10 @@ export function Catalogue({ base, title = 'Ma cave' }: { base: string; title?: s
       </div>
       <div className="row-between">
         <span className="small muted num" aria-live="polite">{nb} bouteille{nb > 1 ? 's' : ''} · {list.length} référence{list.length > 1 ? 's' : ''}</span>
+        <div className="seg vue-toggle" role="group" aria-label="Affichage">
+          <button className={'chip' + (vue === 'liste' ? ' on' : '')} aria-pressed={vue === 'liste'} onClick={() => set({ vue: null })}>Liste</button>
+          <button className={'chip' + (vue === 'carre' ? ' on' : '')} aria-pressed={vue === 'carre'} onClick={() => set({ vue: 'carre' })}>Carré</button>
+        </div>
         <label className="row small" style={{ gap: 6 }}>Trier par
           <select value={tri} onChange={(e) => set({ tri: e.target.value })} style={{ width: 'auto', minHeight: 40 }}>{TRIS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select>
         </label>
@@ -161,14 +215,14 @@ export function Catalogue({ base, title = 'Ma cave' }: { base: string; title?: s
       {chips.length > 0 && (
         <div className="chips">
           {chips.map((c, i) => <button key={i} className="chip on" onClick={c.clear} aria-label={`Retirer le filtre ${c.label}`}>{c.label} <span className="x" aria-hidden="true">×</span></button>)}
-          <button className="btn btn-quiet btn-sm" onClick={() => setSp({ ...(tri !== 'urgence' ? { tri } : {}) }, { replace: true })}>Réinitialiser</button>
+          <button className="btn btn-quiet btn-sm" onClick={() => setSp(keep, { replace: true })}>Réinitialiser</button>
         </div>
       )}
       {list.length === 0 ? (
         all.length === 0
           ? <Empty title="Votre cave est vide" action={<Link to={`${base}/ajouter`} className="btn btn-primary">Ajouter votre premier vin</Link>}>Ajoutez une bouteille pour suivre sa période idéale et la noter quand vous l'ouvrez.</Empty>
-          : <Empty title="Aucun vin ne correspond" action={<button className="btn btn-line" onClick={() => setSp({}, { replace: true })}>Réinitialiser les filtres</button>}>Essayez de retirer un filtre.</Empty>
-      ) : (
+          : <Empty title="Aucun vin ne correspond" action={<button className="btn btn-line" onClick={() => setSp(keep, { replace: true })}>Réinitialiser les filtres</button>}>Essayez de retirer un filtre.</Empty>
+      ) : vue === 'carre' ? <VueCarre list={list} base={base} /> : (
         <div className="cave-grid">
           {list.map((r) => <WineCard key={r.line.id} row={r} to={`${base}/vin/${r.line.id}`} onOpen={setOpening} />)}
         </div>
@@ -245,7 +299,9 @@ export function WineDetail({ base }: { base: string }) {
   const { store, state } = useCaveCtx()
   const nav = useNavigate()
   const toast = useToast()
-  const [mode, setMode] = useState<null | 'open' | 'move' | 'edit' | 'dup' | 'del'>(null)
+  const [sp, setSp] = useSearchParams()
+  const [mode, setModeRaw] = useState<null | 'open' | 'move' | 'edit' | 'dup' | 'del'>(sp.get('modifier') === '1' ? 'edit' : null)
+  const setMode = (m: typeof mode) => { setModeRaw(m); if (!m && sp.has('modifier')) setSp({}, { replace: true }) }
   const [editT, setEditT] = useState<Tasting | null>(null)
   const [comment, setComment] = useState('')
   const row = useMemo(() => rows(state.data).find((r) => r.line.id === lineId), [state.data, lineId])
