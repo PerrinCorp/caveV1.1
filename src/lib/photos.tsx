@@ -87,5 +87,6 @@ export const CREDITS: { k: PhotoKey; sujet: string; auteur: string; url: string;
   { k: 'region-venetie', sujet: 'Valdobbiadene', auteur: "Oursana", url: "https://commons.wikimedia.org/wiki/File:Valdobbiadene_-_San_Giovanni4.jpg", licence: 'Domaine public' },
   { k: 'region-rioja', sujet: "Vignes au bord de l'Èbre, El Cortijo", auteur: "Bea.miau", url: "https://commons.wikimedia.org/wiki/File:Vi%C3%B1as_junto_al_Ebro_en_El_Cortijo,_La_Rioja.jpg", licence: 'CC0' },
   { k: 'region-douro', sujet: 'Torre de Moncorvo, Douro supérieur', auteur: "Magalhães at Dutch Wikipedia", url: "https://commons.wikimedia.org/wiki/File:Torre_de_Moncorvo.jpg", licence: 'Domaine public' },
+  { k: 'region-moselle', sujet: 'Vignes de Pölich, Moselle', auteur: "Touriste", url: "https://commons.wikimedia.org/wiki/File:Weinberge_in_P%C3%B6lich.jpg", licence: 'Domaine public' },
   { k: 'region-wachau', sujet: 'Dürnstein, Wachau', auteur: "Chris De Wit skyxperience", url: "https://commons.wikimedia.org/wiki/File:D%C3%BCrnstein,_Austria_(Unsplash).jpg", licence: 'CC0' },
 ]

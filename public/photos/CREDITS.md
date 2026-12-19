@@ -45,4 +45,5 @@ Photos issues de Wikimedia Commons, dans le domaine public ou sous licence CC0 (
 | region-venetie | Valdobbiadene | Oursana | Domaine public | https://commons.wikimedia.org/wiki/File:Valdobbiadene_-_San_Giovanni4.jpg |
 | region-rioja | Vignes au bord de l'Èbre, El Cortijo | Bea.miau | CC0 | https://commons.wikimedia.org/wiki/File:Vi%C3%B1as_junto_al_Ebro_en_El_Cortijo,_La_Rioja.jpg |
 | region-douro | Torre de Moncorvo, Douro supérieur | Magalhães at Dutch Wikipedia | Domaine public | https://commons.wikimedia.org/wiki/File:Torre_de_Moncorvo.jpg |
+| region-moselle | Vignes de Pölich, Moselle | Touriste | Domaine public | https://commons.wikimedia.org/wiki/File:Weinberge_in_P%C3%B6lich.jpg |
 | region-wachau | Dürnstein, Wachau | Chris De Wit skyxperience | CC0 | https://commons.wikimedia.org/wiki/File:D%C3%BCrnstein,_Austria_(Unsplash).jpg |

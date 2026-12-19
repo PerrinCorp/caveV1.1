@@ -90,7 +90,7 @@ export type PhotoRegion =
  * Une région reconnue sans photo passe au repli suivant (pays, puis image générale).
  */
 export const PHOTOS_DISPONIBLES = new Set<RegionKey>([
-  'alsace', 'beaujolais', 'bordeaux', 'bourgogne', 'champagne', 'jura', 'languedoc', 'loire', 'provence', 'rhone', 'savoie', 'sudouest', 'toscane', 'piemont', 'venetie', 'rioja', 'douro', 'wachau',
+  'alsace', 'beaujolais', 'bordeaux', 'bourgogne', 'champagne', 'jura', 'languedoc', 'loire', 'provence', 'rhone', 'savoie', 'sudouest', 'toscane', 'piemont', 'venetie', 'rioja', 'douro', 'moselle', 'wachau',
 ])
 
 /** Repli : région, appellation, pays, image générale. */

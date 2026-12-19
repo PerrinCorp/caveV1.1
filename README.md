@@ -46,12 +46,30 @@ Un commit par point (`git log`). Décisions confirmées : abonnement récurrent,
 
 Mode démo : la clé de stockage passe à `cave-demo-v2`, les données de démo sont donc recréées au premier chargement.
 
+Captures à 375 et 1440 px, thèmes clair et sombre : `docs/captures/`.
+
+### Contenus à fournir (emplacements visibles, marqués « à fournir »)
+
+- Prix et durée de l'abonnement « Accès à Ma cave » (champ tarif du service, vide pour l'instant).
+- Minimum de commande des demandes de vins (paramètre du site, modifiable sur la page admin « Demandes de vins »).
+- Températures de service : rosés, vins orange, vins mutés (`src/content/service.ts`).
+- Verres à utiliser, résumé par type de vin (`src/content/service.ts`).
+- Vin bouchonné ou vin passé : comment les reconnaître (`src/content/service.ts`).
+- Adresse e-mail du conseiller et service d'envoi pour la notification des demandes de vins (`supabase/functions/notify-wine-request`).
+- Déjà présents avant ce lot : portrait de Benjamin, photos de ses soirées, coordonnées, textes juridiques.
+
+### Reste à faire après ce feedback
+
+- Photos de régions manquantes : voir la section Photos.
+- Brancher l'e-mail de notification des demandes de vins, puis activer `VITE_NOTIFY_WINE_REQUESTS`.
+- Exécuter la migration 0003 sur le projet Supabase, puis valider la contrainte `cave_lines_jeune_periode` une fois les données existantes vérifiées (`alter table cave_lines validate constraint cave_lines_jeune_periode`).
+
 ## Reste à faire (lot 1)
 
 Achats (saisie de vente, historique), import Excel ou CSV, e-mails transactionnels, édition des pages (Qui suis-je, légales), référentiel côté back-office, double authentification, textes juridiques validés. Notifications push, onboarding, "Que boire avec ?" et exports relèvent du lot 2.
 
 ## Photos
 
-Photos Unsplash (licence Unsplash, usage commercial gratuit), optimisées en WebP dans `public/photos/`. Crédits : `public/photos/CREDITS.md` et page `/legal/credits-photos`. Pour remplacer une photo, déposez un fichier du même nom. Le portrait de Benjamin et les photos de ses soirées sont à fournir (emplacements marqués sur « Qui suis-je » et « Événements »).
+Photos d'ambiance Unsplash (licence Unsplash, usage commercial gratuit), optimisées en WebP dans `public/photos/`. Photos de régions (fiche vin) : Wikimedia Commons, domaine public ou CC0 uniquement, licence vérifiée fichier par fichier, `region-{clé}-800.webp` et `-1600.webp`, servies par le cache d'exécution et non précachées. Pour ajouter une région : déposer les deux fichiers, ajouter la clé à `PHOTOS_DISPONIBLES` (`src/lib/regions.ts`) et le crédit dans `CREDITS` et `CREDITS.md`. Régions reconnues sans photo pour l'instant : Corse, Sicile, Ribera del Duero, Maipo (aucune photo libre adaptée trouvée) ; Rheingau, Napa Valley, Oregon, Mendoza, Barossa, Marlborough, Stellenbosch (photo libre choisie et licence vérifiée, téléchargement refusé par Wikimedia, limite de débit : à relancer). Elles affichent la photo du pays, sinon l'image générale. Crédits : `public/photos/CREDITS.md` et page `/legal/credits-photos`. Pour remplacer une photo, déposez un fichier du même nom. Le portrait de Benjamin et les photos de ses soirées sont à fournir (emplacements marqués sur « Qui suis-je » et « Événements »).
 
 Voir `docs/DESIGN.md` pour le design contract.
