@@ -50,6 +50,8 @@ export interface CaveLine {
   fin?: number
   /** Absent sur d'anciennes données : vaut alors 'garde'. */
   garde: Garde
+  /** « Ouvrir ou carafer environ 2 h avant », coché par le client ou le conseiller. */
+  carafer?: boolean
   accords: string[]
   accordsLibre?: string
   prix?: number

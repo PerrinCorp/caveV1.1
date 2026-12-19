@@ -3,6 +3,8 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Empty, Field, Frise, Icon, Loading, NoteBadge, NoteLegend, Sheet, StatusBadge, WineCard, WineVisual, colorCss } from '../components/ui'
 import { MovementSheet, OpenSheet, TastingSheet } from '../components/Sheets'
 import { WineForm } from '../components/WineForm'
+import { AvecBienServir, TemperatureVin } from '../components/BienServir'
+import { CASE_CARAFE, CONSEIL_CARAFE } from '../content/service'
 import { useCaveCtx } from '../lib/cavectx'
 import { useToast } from '../lib/toast'
 import type { CaveLine, Tasting } from '../lib/types'
@@ -137,6 +139,7 @@ export function Catalogue({ base, title = 'Ma cave' }: { base: string; title?: s
   if (state.loading && !all.length) return <Loading />
 
   return (
+    <AvecBienServir>
     <div className="stack">
       <div className="row-between">
         <h1 style={{ margin: 0 }}>{title}</h1>
@@ -198,6 +201,7 @@ export function Catalogue({ base, title = 'Ma cave' }: { base: string; title?: s
         </Sheet>
       )}
     </div>
+    </AvecBienServir>
   )
 }
 
@@ -253,6 +257,7 @@ export function WineDetail({ base }: { base: string }) {
   const mine = (auteur: string) => auteur === store.session.id
 
   return (
+    <AvecBienServir>
     <div className="stack-lg">
       <div className="stack">
         <Link to={`${base}/catalogue`} className="row small">{Icon.back} Retour à la cave</Link>
@@ -309,6 +314,13 @@ export function WineDetail({ base }: { base: string }) {
             <div className="stack"><div className="seg">{l.accords.map((a) => <span key={a} className="chip" style={{ cursor: 'default' }}>{a}</span>)}</div>{l.accordsLibre && <p className="small" style={{ margin: 0 }}>{l.accordsLibre}</p>}</div>
           ) : <p className="muted small" style={{ margin: 0 }}>Aucun accord renseigné. Ajoutez-en depuis Modifier.</p>}
         </div>
+      </div>
+
+      <div className="panel stack" aria-labelledby="serve-vin">
+        <h2 id="serve-vin">Bien servir ce vin</h2>
+        {l.carafer && <p className="small" style={{ margin: 0 }}><b>{CONSEIL_CARAFE}</b></p>}
+        <TemperatureVin line={l} />
+        <label className="check"><input type="checkbox" checked={!!l.carafer} onChange={(e) => { store.updateLine({ ...l, carafer: e.target.checked }); toast(e.target.checked ? 'Conseil de service ajouté.' : 'Conseil de service retiré.') }} /> {CASE_CARAFE}</label>
       </div>
 
       <section className="stack">
@@ -399,6 +411,7 @@ export function WineDetail({ base }: { base: string }) {
         </Sheet>
       )}
     </div>
+    </AvecBienServir>
   )
 }
 

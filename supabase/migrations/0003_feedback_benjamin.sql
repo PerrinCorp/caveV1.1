@@ -32,3 +32,7 @@ alter table cave_lines add constraint cave_lines_jeune_periode check (
   or (apogee_debut is null and apogee_fin is null
       and (debut is null or (fin is not null and fin - debut between 1 and 10)))
 ) not valid;
+
+-- ───────── 3. Bien servir ─────────
+-- Case « Ouvrir ou carafer environ 2 h avant », modifiable par le client et le conseiller (politiques lines_update existantes).
+alter table cave_lines add column carafer boolean not null default false;

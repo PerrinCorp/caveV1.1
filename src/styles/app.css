@@ -546,3 +546,23 @@ svg:not([width]) { width: 1.25em; height: 1.25em; flex: none; }
 /* Contenu à fournir : emplacement marqué, jamais un texte inventé */
 .todo { display: inline-block; border: 1.5px dashed currentColor; border-radius: var(--r-sm); padding: 2px 8px; font-size: var(--t-xs); font-weight: 700; line-height: 1.4; }
 .offer-option-text { display: grid; gap: 4px; flex: 1 1 320px; }
+
+/* Panneau « Bien servir » : colonne sur ordinateur, tiroir ailleurs */
+.with-serve { display: grid; gap: var(--s6); align-items: start; }
+.with-serve-main { min-width: 0; }
+.serve-btn-row { display: flex; justify-content: flex-end; margin-bottom: var(--s2); }
+.serve-aside { display: none; }
+@media (min-width: 1200px) {
+  .with-serve { grid-template-columns: minmax(0, 1fr) 280px; }
+  .serve-btn-row { display: none; }
+  .serve-aside { display: block; position: sticky; top: var(--s4); max-height: calc(100dvh - var(--s8)); overflow: auto; }
+}
+.serve { display: grid; gap: var(--s4); }
+.serve h3 { font-size: var(--t-base); margin: 0 0 var(--s2); }
+.serve p { margin: 0 0 var(--s2); }
+.serve-temps { display: grid; gap: 6px; margin: 0; font-size: var(--t-sm); }
+.serve-temps > div { display: flex; justify-content: space-between; gap: var(--s3); align-items: baseline; border-bottom: 1px solid var(--border); padding-bottom: 6px; }
+.serve-temps > div:last-child { border-bottom: 0; }
+.serve-temps dt { color: var(--text-2); }
+.serve-temps dd { margin: 0; text-align: right; font-weight: 600; }
+.tonight-tip { font-size: var(--t-xs); color: var(--laiton-clair); margin: 0; }

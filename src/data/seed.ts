@@ -12,13 +12,14 @@ interface W {
   emp?: string; fav?: boolean; origin?: 'client' | 'conseiller'; type?: CaveLine['type']; fmt?: number
   /** Vin à boire jeune : « à boire dans les N ans » à partir du millésime (deb = m, fin = m + N). */
   jeune?: number
+  carafe?: boolean
 }
 
 const wines: W[] = [
   { d: 'Domaine Bachelet-Monnot', c: 'Bourgogne Hautes-Côtes de Nuits', m: Y - 4, col: 'rouge', app: 'Bourgogne', reg: 'Bourgogne', pays: 'France', cep: ['Pinot noir'], deb: Y - 1, ap: [Y + 1, Y + 4], fin: Y + 7, acc: ['Volaille', 'Fromages à pâte molle'], q: 6, prix: 24, emp: 'Cave, casier A2', origin: 'conseiller' },
   { d: 'Domaine Huet', c: 'Le Haut-Lieu Sec', m: Y - 9, col: 'blanc', app: 'Vouvray', reg: 'Loire', pays: 'France', cep: ['Chenin'], deb: Y - 5, ap: [Y - 2, Y + 2], fin: Y + 8, acc: ['Poissons', 'Fromages à pâte dure'], q: 3, prix: 31, emp: 'Cave, casier A4', origin: 'conseiller', fav: true },
-  { d: 'Château Pontet-Canet', c: 'Pauillac', m: Y - 12, col: 'rouge', app: 'Pauillac', reg: 'Bordeaux', pays: 'France', cep: ['Cabernet sauvignon', 'Merlot'], deb: Y - 3, ap: [Y - 1, Y + 6], fin: Y + 15, acc: ['Viandes rouges', 'Gibier'], q: 2, prix: 78, emp: 'Cave, casier B1', fav: true },
-  { d: 'Domaine Jamet', c: 'Côte-Rôtie', m: Y - 14, col: 'rouge', app: 'Côte-Rôtie', reg: 'Rhône', pays: 'France', cep: ['Syrah'], deb: Y - 6, ap: [Y - 4, Y - 1], fin: Y, acc: ['Viandes rouges', 'Gibier'], q: 2, prix: 62, emp: 'Cave, casier B3' },
+  { d: 'Château Pontet-Canet', c: 'Pauillac', m: Y - 12, col: 'rouge', app: 'Pauillac', reg: 'Bordeaux', pays: 'France', cep: ['Cabernet sauvignon', 'Merlot'], deb: Y - 3, ap: [Y - 1, Y + 6], fin: Y + 15, acc: ['Viandes rouges', 'Gibier'], q: 2, prix: 78, emp: 'Cave, casier B1', fav: true, carafe: true },
+  { d: 'Domaine Jamet', c: 'Côte-Rôtie', m: Y - 14, col: 'rouge', app: 'Côte-Rôtie', reg: 'Rhône', pays: 'France', cep: ['Syrah'], deb: Y - 6, ap: [Y - 4, Y - 1], fin: Y, acc: ['Viandes rouges', 'Gibier'], q: 2, prix: 62, emp: 'Cave, casier B3', carafe: true },
   { d: 'Domaine de la Romanée-Conti', c: 'Échézeaux', m: Y - 18, col: 'rouge', app: 'Échézeaux', reg: 'Bourgogne', pays: 'France', cep: ['Pinot noir'], deb: Y - 8, fin: Y - 1, acc: ['Gibier'], q: 1, prix: 410, emp: 'Cave, casier B5', origin: 'conseiller' },
   { d: 'Domaine Ostertag', c: 'Muenchberg Riesling', m: Y - 6, col: 'blanc', app: 'Alsace Grand Cru', reg: 'Alsace', pays: 'France', cep: ['Riesling'], deb: Y + 2, ap: [Y + 5, Y + 10], fin: Y + 18, acc: ['Poissons', 'Fruits de mer et crustacés'], q: 6, prix: 38, emp: 'Cave, casier C1' },
   { d: 'Champagne Egly-Ouriet', c: 'Brut Tradition Grand Cru', m: null, col: 'blanc', app: 'Champagne', reg: 'Champagne', pays: 'France', cep: ['Pinot noir', 'Chardonnay'], type: 'effervescent', deb: Y - 2, fin: Y + 3, acc: ['Apéritif', 'Fruits de mer et crustacés'], q: 4, prix: 58, emp: 'Frigo' },
@@ -42,7 +43,7 @@ export function seedCave(): CaveData {
       id, clientId: CLAIRE, domaine: w.d, cuvee: w.c, millesime: w.m, couleur: w.col, type: w.type ?? 'tranquille',
       appellation: w.app, pays: w.pays, region: w.reg, cepages: w.cep ?? [], formatCl: w.fmt ?? 75,
       debut: w.jeune && w.m != null ? w.m : w.deb, apogeeDebut: w.ap?.[0], apogeeFin: w.ap?.[1],
-      fin: w.jeune && w.m != null ? w.m + w.jeune : w.fin, garde: w.jeune ? 'jeune' : 'garde', accords: w.acc ?? [],
+      fin: w.jeune && w.m != null ? w.m + w.jeune : w.fin, garde: w.jeune ? 'jeune' : 'garde', carafer: !!w.carafe, accords: w.acc ?? [],
       prix: w.prix, emplacement: w.emp, favori: !!w.fav, origine, creePar: by,
       creeLe: iso(220 - i * 9), modifieLe: iso(30 + i),
     })

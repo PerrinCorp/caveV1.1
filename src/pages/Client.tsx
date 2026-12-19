@@ -14,6 +14,7 @@ import { Photo } from '../lib/photos'
 import { clearLocalCache } from '../data/store'
 import { resetDemo } from '../data/demo'
 import { OBJET_ACCES, contactUrl, finAcces } from '../lib/acces'
+import { CONSEIL_CARAFE } from '../content/service'
 
 export function Dashboard() {
   const { state, store } = useCaveCtx()
@@ -58,6 +59,7 @@ export function Dashboard() {
                 <StatusBadge st={tonight.st} />
               </div>
               <Frise line={tonight.line} />
+              {tonight.line.carafer && <p className="tonight-tip">{CONSEIL_CARAFE}</p>}
               <div><button className="btn btn-light btn-sm" onClick={() => setOpening(tonight)}>J'ouvre cette bouteille</button></div>
             </div>
           ) : (
