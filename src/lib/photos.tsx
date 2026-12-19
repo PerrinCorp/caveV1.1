@@ -16,8 +16,9 @@ const WIDTHS: Partial<Record<PhotoKey, [number, number]>> = {
 }
 /** Photos de région (fiche vin) : 800 et 1600 px. */
 const widths = (k: PhotoKey): [number, number] => WIDTHS[k] ?? (k.startsWith('region-') ? [800, 1600] : [700, 1400])
-export const photoUrl = (k: PhotoKey, large = true) => `/photos/${k}-${widths(k)[large ? 1 : 0]}.webp`
-export const photoSrcSet = (k: PhotoKey) => widths(k).map((w) => `/photos/${k}-${w}.webp ${w}w`).join(', ')
+const BASE = import.meta.env.BASE_URL
+export const photoUrl = (k: PhotoKey, large = true) => `${BASE}photos/${k}-${widths(k)[large ? 1 : 0]}.webp`
+export const photoSrcSet = (k: PhotoKey) => widths(k).map((w) => `${BASE}photos/${k}-${w}.webp ${w}w`).join(', ')
 
 export const COLOR_PHOTO: Record<Couleur, PhotoKey> = { rouge: 'vin-rouge', blanc: 'vin-blanc', rose: 'vin-rose', orange: 'vin-orange' }
 /** Plusieurs photos par couleur, pour que les cartes sans étiquette ne se ressemblent pas toutes. */

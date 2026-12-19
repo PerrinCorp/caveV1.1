@@ -68,6 +68,10 @@ Captures à 375 et 1440 px, thèmes clair et sombre : `docs/captures/`.
 
 Achats (saisie de vente, historique), import Excel ou CSV, e-mails transactionnels, édition des pages (Qui suis-je, légales), référentiel côté back-office, double authentification, textes juridiques validés. Notifications push, onboarding, "Que boire avec ?" et exports relèvent du lot 2.
 
+## Version de démo en ligne (GitHub Pages)
+
+Le workflow `.github/workflows/pages.yml` construit la version de démo (`VITE_DEMO=true`, données locales à chaque appareil, sans Supabase) et la publie sur GitHub Pages à chaque envoi sur `main` : https://perrincorp.github.io/caveV1.1/. Il faut une seule fois choisir « GitHub Actions » comme source dans Settings, Pages. Le sous-chemin est donné par `BASE_PATH` ; sans cette variable, l'app reste servie à la racine.
+
 ## Photos
 
 Photos d'ambiance Unsplash (licence Unsplash, usage commercial gratuit), optimisées en WebP dans `public/photos/`. Photos de régions (fiche vin) : Wikimedia Commons, domaine public ou CC0 uniquement, licence vérifiée fichier par fichier, `region-{clé}-800.webp` et `-1600.webp`, servies par le cache d'exécution et non précachées. Pour ajouter une région : déposer les deux fichiers, ajouter la clé à `PHOTOS_DISPONIBLES` (`src/lib/regions.ts`) et le crédit dans `CREDITS` et `CREDITS.md`. Régions reconnues sans photo pour l'instant : Corse, Sicile, Ribera del Duero, Maipo (aucune photo libre adaptée trouvée) ; Rheingau, Napa Valley, Oregon, Mendoza, Barossa, Marlborough, Stellenbosch (photo libre choisie et licence vérifiée, téléchargement refusé par Wikimedia, limite de débit : à relancer). Elles affichent la photo du pays, sinon l'image générale. Crédits : `public/photos/CREDITS.md` et page `/legal/credits-photos`. Pour remplacer une photo, déposez un fichier du même nom. Le portrait de Benjamin et les photos de ses soirées sont à fournir (emplacements marqués sur « Qui suis-je » et « Événements »).

@@ -352,7 +352,7 @@ export function Profil() {
 
       <div className="row">
         <button className="btn btn-line" onClick={async () => { await signOut(); nav('/') }}>Se déconnecter</button>
-        {isDemo && <button className="btn btn-quiet" onClick={async () => { resetDemo(); await clearLocalCache(); toast('Données de démonstration réinitialisées.'); setTimeout(() => location.assign('/'), 600) }}>Réinitialiser la démo</button>}
+        {isDemo && <button className="btn btn-quiet" onClick={async () => { resetDemo(); await clearLocalCache(); toast('Données de démonstration réinitialisées.'); setTimeout(() => location.assign(import.meta.env.BASE_URL), 600) }}>Réinitialiser la démo</button>}
       </div>
     </div>
   )
