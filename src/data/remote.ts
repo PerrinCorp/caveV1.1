@@ -19,6 +19,7 @@ export interface Remote {
   createClient(input: { prenom: string; nom: string; email: string; telephone?: string }): Promise<Client>
   invite(clientId: string): Promise<void>
   setClientStatus(id: string, statut: Client['statut']): Promise<void>
+  setFinAcces(id: string, date: string | null): Promise<void>
   listNotes(clientId: string): Promise<InternalNote[]>
   addNote(clientId: string, texte: string): Promise<void>
   listAudit(clientId: string): Promise<AuditEntry[]>

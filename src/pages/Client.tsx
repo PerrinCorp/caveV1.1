@@ -13,12 +13,15 @@ import { remote, isDemo } from '../data'
 import { Photo } from '../lib/photos'
 import { clearLocalCache } from '../data/store'
 import { resetDemo } from '../data/demo'
+import { OBJET_ACCES, contactUrl, finAcces } from '../lib/acces'
 
 export function Dashboard() {
   const { state, store } = useCaveCtx()
   const { session } = useAuth()
   const [opening, setOpening] = useState<Row | null>(null)
   const soirees = useAsync(() => remote.listSoirees(session!.clientId!), [session?.clientId])
+  const fiche = useAsync(() => remote.getClient(session!.clientId!), [session?.clientId])
+  const fin = finAcces(fiche.data?.finAcces)
   const all = useMemo(() => rows(state.data), [state.data])
   const A = new Date().getFullYear()
   const monthStart = new Date(); monthStart.setDate(1)
@@ -65,6 +68,13 @@ export function Dashboard() {
           )}
         </div>
       </section>
+
+      {fin?.bientot && (
+        <div className="panel row-between" role="note">
+          <span className="small">Votre abonnement se termine le <b>{fmtDate(fin.date)}</b>{fin.jours > 0 ? `, dans ${fin.jours} jour${fin.jours > 1 ? 's' : ''}` : ', aujourd\'hui'}. Après cette date, votre cave n'est plus accessible.</span>
+          <Link to={contactUrl(OBJET_ACCES, 'Renouvellement de mon abonnement')} className="btn btn-line btn-sm">Renouveler</Link>
+        </div>
+      )}
 
       <div className="row">
         <Link to="/ma-cave/ajouter" className="btn btn-primary btn-sm">{Icon.plus} Ajouter un vin</Link>

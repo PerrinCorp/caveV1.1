@@ -10,6 +10,14 @@ import { COULEURS, STATUTS, couleurLabel, fmtDate, fmtDateTime, fmtEuro, fmtNote
 import { remote } from '../data'
 import type { ClientRow } from '../data/remote'
 import { STATUT_SOIREE } from './Client'
+import { finAcces, finAccesLabel } from '../lib/acces'
+
+/** Repère de fin d'abonnement : visible dans les 30 jours et après la fin. */
+function FinAccesBadge({ date }: { date?: string }) {
+  const f = finAcces(date)
+  if (!f || !(f.bientot || f.termine)) return null
+  return <span className="badge" style={{ ['--c' as string]: f.termine ? 'var(--st-urgence)' : 'var(--st-rapidement)' }}>{finAccesLabel(f)}</span>
+}
 
 const STATUT_COMPTE = { invite: 'Invité', actif: 'Actif', desactive: 'Désactivé' } as const
 const compteColor = { invite: 'var(--st-garde)', actif: 'var(--st-pret)', desactive: 'var(--st-nr)' } as const
@@ -88,7 +96,7 @@ export function Clients() {
 
   const toCsv = (rows_: ClientRow[]) => {
     const esc = (s: string) => `"${s.replace(/"/g, '""')}"`
-    const csv = ['Nom;Prénom;E-mail;Statut;Bouteilles', ...rows_.map((c) => [c.nom, c.prenom, c.email, STATUT_COMPTE[c.statut], c.bouteilles].map((x) => esc(String(x))).join(';'))].join('\n')
+    const csv = ['Nom;Prénom;E-mail;Statut;Bouteilles;Fin d\'abonnement', ...rows_.map((c) => [c.nom, c.prenom, c.email, STATUT_COMPTE[c.statut], c.bouteilles, c.finAcces ? fmtDate(c.finAcces) : ''].map((x) => esc(String(x))).join(';'))].join('\n')
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })); a.download = 'clients.csv'; a.click(); URL.revokeObjectURL(a.href)
   }
 
@@ -104,12 +112,13 @@ export function Clients() {
       {loading ? <Loading /> : list.length === 0 ? <Empty title="Aucun client" action={<button className="btn btn-primary" onClick={() => setCreating(true)}>Inviter un client</button>}>Créez une fiche client, puis envoyez l'invitation : c'est le seul moyen d'obtenir un compte.</Empty> : (
         <div className="table-wrap">
           <table>
-            <thead><tr><th>Client</th><th>Statut</th><th className="num">Bouteilles</th><th>Dernière activité</th></tr></thead>
+            <thead><tr><th>Client</th><th>Statut</th><th>Fin d'abonnement</th><th className="num">Bouteilles</th><th>Dernière activité</th></tr></thead>
             <tbody>
               {list.map((c) => (
                 <tr key={c.id} className="click" onClick={() => nav(`/admin/clients/${c.id}`)}>
                   <td><Link to={`/admin/clients/${c.id}`} onClick={(e) => e.stopPropagation()}><b>{c.prenom} {c.nom}</b></Link><div className="xs muted">{c.email}</div></td>
                   <td><span className="badge" style={{ ['--c' as string]: compteColor[c.statut] }}>{STATUT_COMPTE[c.statut]}</span></td>
+                  <td><div className="stack" style={{ gap: 4 }}><span className="num">{c.finAcces ? fmtDate(c.finAcces) : <span className="muted">Non renseignée</span>}</span><FinAccesBadge date={c.finAcces} /></div></td>
                   <td className="num">{c.bouteilles}</td>
                   <td>{c.derniereActivite ? fmtDate(c.derniereActivite) : 'Aucune'}</td>
                 </tr>
@@ -154,6 +163,7 @@ export function Client360Layout() {
             {client.statut === 'desactive' && <button className="btn btn-line btn-sm" onClick={async () => { await remote.setClientStatus(client.id, 'actif'); toast('Accès réactivé.'); reload() }}>Réactiver l'accès</button>}
           </div>
         </div>
+        <FinAccesPanel id={client.id} date={client.finAcces} onSaved={reload} />
         <nav className="tabs" aria-label="Fiche client">
           {tabs.map(([to, l]) => <NavLink key={to} to={to ? `/admin/clients/${client.id}/${to}` : `/admin/clients/${client.id}`} end={!to} style={{ textDecoration: 'none' }}>
             {({ isActive }) => <button role="tab" aria-selected={isActive} tabIndex={-1}>{l}</button>}
@@ -162,6 +172,28 @@ export function Client360Layout() {
         <Outlet context={{ client }} />
       </div>
     </CaveProvider>
+  )
+}
+
+/** Fin d'abonnement saisie par le conseiller (clients.fin_acces). Après cette date, l'accès est coupé côté serveur. */
+function FinAccesPanel({ id, date, onSaved }: { id: string; date?: string; onSaved: () => void }) {
+  const toast = useToast()
+  const [v, setV] = useState(date ?? '')
+  const [busy, setBusy] = useState(false)
+  useEffect(() => setV(date ?? ''), [date])
+  return (
+    <form className="panel row" style={{ alignItems: 'end' }} onSubmit={async (e) => {
+      e.preventDefault(); setBusy(true)
+      try { await remote.setFinAcces(id, v || null); toast(v ? `Fin d'abonnement fixée au ${fmtDate(v)}.` : 'Fin d\'abonnement retirée.'); onSaved() }
+      catch (x) { toast((x as Error).message, { error: true }) } finally { setBusy(false) }
+    }}>
+      <div className="field"><label htmlFor="fin-acces">Fin d'abonnement</label><input id="fin-acces" type="date" value={v} onChange={(e) => setV(e.target.value)} style={{ width: 'auto' }} /></div>
+      <button className="btn btn-line btn-sm" disabled={busy || v === (date ?? '')}>Enregistrer</button>
+      <div className="stack" style={{ gap: 4 }}>
+        <FinAccesBadge date={date} />
+        <span className="xs muted">{date ? `Accès jusqu'au ${fmtDate(date)} inclus, coupé ensuite.` : 'Sans date, l\'accès reste ouvert.'}</span>
+      </div>
+    </form>
   )
 }
 

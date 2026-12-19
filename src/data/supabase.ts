@@ -48,7 +48,7 @@ const toComment = (r: any): Comment => ({
 })
 const toClient = (r: any, statut: Client['statut']): Client => ({
   id: r.id, email: r.email, prenom: r.prenom, nom: r.nom, telephone: r.telephone ?? undefined, statut,
-  etiquettes: r.etiquettes ?? [], creeLe: r.created_at,
+  etiquettes: r.etiquettes ?? [], creeLe: r.created_at, finAcces: r.fin_acces ?? undefined,
 })
 const toSoiree = (r: any): SoireeRequest => ({
   id: r.id, clientId: r.client_id, clientNom: r.clients ? `${r.clients.prenom} ${r.clients.nom}` : undefined,
@@ -200,6 +200,9 @@ export const supabaseRemote: Remote = {
   async setClientStatus(id, statut) {
     const { data: c } = await db().from('clients').select('user_id').eq('id', id).single()
     if (c?.user_id) fail((await db().from('profiles').update({ statut }).eq('id', c.user_id)).error)
+  },
+  async setFinAcces(id, date) {
+    fail((await db().from('clients').update({ fin_acces: date || null }).eq('id', id)).error)
   },
   async listNotes(clientId) {
     const { data, error } = await db().from('internal_notes').select('*').eq('client_id', clientId).order('created_at', { ascending: false })

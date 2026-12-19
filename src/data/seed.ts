@@ -71,16 +71,15 @@ export function seedCave(): CaveData {
 }
 
 export const seedClients = (): Client[] => [
-  { id: CLAIRE, email: 'claire.dubois@exemple.be', prenom: 'Claire', nom: 'Dubois', telephone: '0470 12 34 56', statut: 'actif', etiquettes: ['Rouges de garde', 'Cadeaux'], creeLe: iso(230), derniereActivite: iso(1) },
-  { id: 'c-marc', email: 'marc.lambert@exemple.be', prenom: 'Marc', nom: 'Lambert', telephone: '0475 98 76 54', statut: 'actif', etiquettes: ['Explorateur'], creeLe: iso(120), derniereActivite: iso(9) },
+  { id: CLAIRE, email: 'claire.dubois@exemple.be', prenom: 'Claire', nom: 'Dubois', telephone: '0470 12 34 56', statut: 'actif', etiquettes: ['Rouges de garde', 'Cadeaux'], creeLe: iso(230), derniereActivite: iso(1), finAcces: day(-21) },
+  { id: 'c-marc', email: 'marc.lambert@exemple.be', prenom: 'Marc', nom: 'Lambert', telephone: '0475 98 76 54', statut: 'actif', etiquettes: ['Explorateur'], creeLe: iso(120), derniereActivite: iso(9), finAcces: day(-240) },
   { id: 'c-sophie', email: 'sophie.renard@exemple.be', prenom: 'Sophie', nom: 'Renard', statut: 'invite', etiquettes: [], creeLe: iso(3) },
 ]
 
+/** Deux offres seulement : l'abonnement (principale) et l'inventaire sur place (option sur demande). */
 export const seedServices = (): Service[] => [
-  { id: 's1', slug: 'gestion-de-cave', titre: 'Gestion et suivi de cave', resume: 'Je tiens votre cave à jour et je vous dis quoi ouvrir, et quand.', description: 'Je dresse l\'inventaire de votre cave, je renseigne la période idéale de chaque vin, puis je suis vos entrées et sorties. Vous gardez la main depuis l\'application, je peux corriger et compléter à distance.\n\nDéroulé : visite de la cave, saisie initiale, point trimestriel.', tarif: 'Accès à la plateforme, paiement unique', ordre: 1, misEnAvant: true, visible: true },
-  { id: 's2', slug: 'conseil-d-achat', titre: 'Conseil d\'achat', resume: 'Des bouteilles choisies pour votre goût, votre budget et votre cave.', description: 'Nous partons de ce que vous buvez vraiment (le profil de consommation de l\'application) pour choisir des vins qui vous correspondent. Vous achetez directement auprès de moi, le règlement se fait hors site.', tarif: 'Sur devis', ordre: 2, misEnAvant: true, visible: true },
-  { id: 's3', slug: 'constitution-de-cave', titre: 'Constitution d\'une cave', resume: 'Partir de zéro et bâtir une cave cohérente, pensée pour durer.', description: 'Définition d\'un budget et d\'une structure (vins à boire vite, vins de garde, grandes occasions), puis sélection progressive.', tarif: 'Sur devis', ordre: 3, misEnAvant: true, visible: true },
-  { id: 's4', slug: 'inventaire-de-cave', titre: 'Inventaire d\'une cave existante', resume: 'Je recense vos bouteilles et je les range dans l\'application.', description: 'Vous avez déjà des vins ? Je les inventorie sur place, ou j\'importe votre fichier Excel ou CSV.', tarif: 'Sur devis', ordre: 4, misEnAvant: false, visible: true },
+  { id: 's1', slug: 'acces-ma-cave', titre: 'Accès à Ma cave', resume: 'Votre cave dans votre poche, tenue à jour avec moi, et chaque vin bu au bon moment.', description: 'Par abonnement, vous accédez à l\'espace Ma cave : vos bouteilles, la période idéale de chaque vin, ce qu\'il faut ouvrir ce soir, vos notes de dégustation. Je vois votre cave, je corrige et je complète à distance, et je vous conseille.\n\nVous pouvez aussi me demander de vous trouver des vins depuis votre espace.\n\nLe règlement se fait directement auprès de moi, hors site. Aucun paiement en ligne.', tarif: '', ordre: 1, misEnAvant: true, visible: true },
+  { id: 's4', slug: 'inventaire-de-cave', titre: 'Déplacement et inventaire de cave', resume: 'Sur demande, je me déplace et je fais l\'inventaire de votre cave sur place.', description: 'Vous avez déjà des vins et pas le temps de les saisir ? Sur demande particulière, je viens chez vous, je recense vos bouteilles et je les range dans votre espace Ma cave.\n\nCette option complète l\'abonnement. Le règlement se fait hors site, sur devis.', tarif: 'Sur devis', ordre: 2, misEnAvant: false, visible: true },
 ]
 
 const body = (t: string) => t
@@ -96,7 +95,7 @@ export const seedSoirees = (): SoireeRequest[] => [
 ]
 
 export const seedContacts = (): ContactRequest[] => [
-  { id: 'ct1', nom: 'Julie Maes', email: 'julie.maes@exemple.be', objet: 'Gestion de ma cave', message: 'Bonjour, j\'ai environ 120 bouteilles et je ne sais plus ce que j\'ai. Pouvez-vous m\'aider ?', statut: 'nouveau', creeLe: iso(1) },
+  { id: 'ct1', nom: 'Julie Maes', email: 'julie.maes@exemple.be', objet: 'Abonnement Ma cave', message: 'Bonjour, j\'ai environ 120 bouteilles et je ne sais plus ce que j\'ai. Pouvez-vous m\'aider ?', statut: 'nouveau', creeLe: iso(1) },
 ]
 
 export const seedNotes = (): InternalNote[] => [
@@ -107,6 +106,6 @@ export const legalPages: Record<string, { titre: string; contenu: string }> = {
   'mentions-legales': { titre: 'Mentions légales', contenu: 'Éditeur : Benjamin Peterkenne, sommelier indépendant.\nTexte provisoire, à faire valider juridiquement avant la mise en ligne (numéro d\'entreprise, adresse, hébergeur).' },
   'confidentialite': { titre: 'Politique de confidentialité', contenu: 'Cette politique décrit les données collectées (identité, contenu de votre cave, achats, dégustations), leur finalité (vous accompagner et suivre votre cave) et vos droits (accès, rectification, export, suppression).\nTexte provisoire, à faire valider juridiquement.' },
   'cookies': { titre: 'Politique cookies', contenu: 'Le site n\'utilise que des cookies strictement nécessaires au fonctionnement (session, préférences d\'affichage). Aucun traceur publicitaire.\nTexte provisoire.' },
-  'cgu': { titre: 'Conditions d\'utilisation de l\'espace client', contenu: 'L\'accès à l\'espace client est réservé aux personnes invitées par le conseiller et ayant atteint l\'âge légal de consommation d\'alcool. Le partage de votre cave avec le conseiller est obligatoire.\nTexte provisoire, à faire valider juridiquement.' },
+  'cgu': { titre: 'Conditions d\'utilisation de l\'espace client', contenu: 'L\'accès à l\'espace client est réservé aux personnes invitées par le conseiller, abonnées et ayant atteint l\'âge légal de consommation d\'alcool. L\'accès prend fin à la date de fin d\'abonnement. Le partage de votre cave avec le conseiller est obligatoire.\nTexte provisoire, à faire valider juridiquement.' },
   'qui-suis-je': { titre: 'Qui suis-je', contenu: 'Je m\'appelle Benjamin Peterkenne. Sommelier de formation, j\'accompagne des particuliers dans la gestion et la constitution de leur cave.\n\nMon approche : un vin se boit au bon moment, avec les bonnes personnes. Mon rôle est de vous éviter de regretter une bouteille ouverte trop tôt, ou trop tard.\n\nTexte provisoire à compléter avec votre parcours, vos formations et votre philosophie du vin.' },
 }

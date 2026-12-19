@@ -11,7 +11,8 @@ const cors = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Vary': 'Origin',
 }
-const OBJETS = ['Service', 'Événement', 'Gestion de ma cave', 'Autre']
+// Même liste que OBJETS_CONTACT (src/lib/acces.ts)
+const OBJETS = ['Abonnement Ma cave', 'Inventaire sur place', 'Événement', 'Autre']
 const MAX_PER_HOUR = 5
 
 Deno.serve(async (req) => {

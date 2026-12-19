@@ -5,14 +5,62 @@ import { Empty, Field, Frise, Loading, StatusBadge } from '../components/ui'
 import { useAuth } from '../lib/auth'
 import { useAsync, readingTime } from '../lib/hooks'
 import { CATEGORY_PHOTO, CREDITS, Photo, type PhotoKey } from '../lib/photos'
-import type { Article } from '../lib/types'
+import type { Article, Service } from '../lib/types'
+import { OBJETS_CONTACT, OBJET_ACCES, OBJET_INVENTAIRE, OFFRE_ACCES, OFFRE_INVENTAIRE, contactUrl } from '../lib/acces'
 import { fmtDate } from '../lib/wine'
 
 const CATEGORIES = ['Conseils de garde', 'Régions et appellations', 'Accords mets-vins', 'Coups de cœur', 'Actualités']
-const SERVICE_PHOTO: Record<string, PhotoKey> = {
-  'gestion-de-cave': 'cave-futs', 'conseil-d-achat': 'verre-bokeh', 'constitution-de-cave': 'cave-couloir', 'inventaire-de-cave': 'cave-bouteilles',
+const SERVICE_PHOTO: Record<string, PhotoKey> = { [OFFRE_ACCES]: 'cave-bouteilles', [OFFRE_INVENTAIRE]: 'cave-couloir' }
+const servicePhoto = (slug: string): PhotoKey => SERVICE_PHOTO[slug] ?? 'cave-futs'
+
+/** Tarif d'une offre ; vide = prix et durée pas encore connus, emplacement marqué. */
+function Tarif({ s }: { s: Service }) {
+  if (s.tarif.trim()) return <>{s.tarif}</>
+  return <span className="todo" role="note">{s.slug === OFFRE_ACCES ? 'Prix et durée de l\'abonnement : à fournir' : 'Tarif : à fournir'}</span>
 }
-const servicePhoto = (slug: string): PhotoKey => SERVICE_PHOTO[slug] ?? 'cave-bouteilles'
+
+/** Bouton d'action propre à chaque offre. */
+function offerAction(s: Service) {
+  if (s.slug === OFFRE_ACCES) return { to: contactUrl(OBJET_ACCES, s.titre), label: 'Demander mon accès' }
+  if (s.slug === OFFRE_INVENTAIRE) return { to: contactUrl(OBJET_INVENTAIRE, s.titre), label: 'Demander un inventaire sur place' }
+  return { to: contactUrl('Autre', s.titre), label: 'Me contacter' }
+}
+
+/** Option discrète sous l'offre principale : une ligne, pas une tuile. */
+function OfferOption({ s }: { s: Service }) {
+  const a = offerAction(s)
+  return (
+    <div className="offer-option">
+      <div className="offer-option-text">
+        <span className="xs muted">Option, sur demande</span>
+        <Link to={`/services/${s.slug}`} className="offer-option-title">{s.titre}</Link>
+        <p className="small muted" style={{ margin: 0 }}>{s.resume}</p>
+      </div>
+      <Link to={a.to} className="btn btn-line btn-sm">{a.label}</Link>
+    </div>
+  )
+}
+
+/** L'offre principale (abonnement) mise en avant, les autres en options secondaires. */
+function Offers({ services }: { services: Service[] }) {
+  const main = services.find((s) => s.slug === OFFRE_ACCES) ?? services[0]
+  const options = services.filter((s) => s !== main)
+  if (!main) return null
+  return (
+    <div className="offers">
+      <Link to={`/services/${main.slug}`} className="tile offer-main">
+        <div className="ph"><Photo k={servicePhoto(main.slug)} sizes="(min-width: 1120px) 1120px, 100vw" /></div>
+        <div className="tile-body">
+          <span className="price"><Tarif s={main} /></span>
+          <h3>{main.titre}</h3>
+          <p>{main.resume}</p>
+          <span className="small" style={{ color: 'var(--creme)', fontWeight: 700, textDecoration: 'underline', textUnderlineOffset: 3 }}>Découvrir l'abonnement</span>
+        </div>
+      </Link>
+      {options.map((s) => <OfferOption key={s.id} s={s} />)}
+    </div>
+  )
+}
 
 /** Fond de l'accueil : photos de cave en fondu enchaîné, avec un lent recul. Mouvement réduit : première photo seule. */
 const HERO_SLIDES: PhotoKey[] = ['hero', 'cave-couloir', 'vignes', 'cave-futs', 'cave-bouteilles']
@@ -78,7 +126,6 @@ function PostCard({ a }: { a: Article }) {
 export function Home() {
   const services = useAsync(() => remote.listServices(), [])
   const articles = useAsync(() => remote.listArticles(), [])
-  const feat = (services.data ?? []).filter((s) => s.misEnAvant).slice(0, 3)
   const Y = new Date().getFullYear()
   return (
     <>
@@ -87,9 +134,9 @@ export function Home() {
         <div className="container hero2-inner">
           <div className="enter">
             <h1 id="hero-title"><span>Buvez chaque</span><span>bouteille au bon</span><span>moment.</span></h1>
-            <p className="lead">Je suis sommelier. Je tiens votre cave à jour, je vous dis quoi ouvrir ce soir, et je compose les accords de vos grandes tables.</p>
+            <p className="lead">Je suis sommelier. Avec l'abonnement Ma cave, votre cave est tenue à jour avec moi et vous savez quoi ouvrir ce soir.</p>
             <div className="row">
-              <Link to="/services" className="btn btn-light">Découvrir mes services</Link>
+              <Link to={`/services/${OFFRE_ACCES}`} className="btn btn-light">Découvrir l'abonnement</Link>
               <Link to="/connexion" className="btn btn-ghost-light">Accéder à ma cave</Link>
             </div>
           </div>
@@ -114,22 +161,9 @@ export function Home() {
         <div className="container">
           <div className="sec-head">
             <h2>Un sommelier pour votre cave</h2>
-            <p>De la première bouteille au grand repas, je vous accompagne. Vous achetez vos vins directement auprès de moi, le règlement se fait hors site.</p>
+            <p>Un abonnement simple pour accéder à votre espace Ma cave. Le règlement se fait directement auprès de moi, hors site : aucun paiement en ligne.</p>
           </div>
-          {services.loading ? <Loading /> : (
-            <div className="tiles">
-              {feat.map((s) => (
-                <Link key={s.id} to={`/services/${s.slug}`} className="tile">
-                  <div className="ph"><Photo k={servicePhoto(s.slug)} sizes="(min-width: 760px) 33vw, 100vw" /></div>
-                  <div className="tile-body">
-                    <span className="price">{s.tarif}</span>
-                    <h3>{s.titre}</h3>
-                    <p>{s.resume}</p>
-                  </div>
-                </Link>
-              ))}
-            </div>
-          )}
+          {services.loading ? <Loading /> : <Offers services={services.data ?? []} />}
         </div>
       </section>
 
@@ -199,9 +233,9 @@ export function Home() {
         <div className="container cta-split">
           <div className="cta-photo"><Photo k="accords" sizes="(min-width: 900px) 50vw, 100vw" /></div>
           <div className="stack">
-            <h2>Une question sur votre cave ?</h2>
-            <p>Racontez-moi ce que vous avez et ce que vous cherchez. Je réponds personnellement.</p>
-            <div><Link to="/contact" className="btn btn-primary">Me contacter</Link></div>
+            <h2>Prêt à suivre votre cave ?</h2>
+            <p>Demandez votre accès à Ma cave. Je vous réponds personnellement et je crée votre compte.</p>
+            <div className="row"><Link to={contactUrl(OBJET_ACCES)} className="btn btn-primary">Demander mon accès</Link><Link to="/contact" className="btn btn-line">Poser une question</Link></div>
           </div>
         </div>
       </section>
@@ -229,18 +263,9 @@ export function Services() {
   const { data, loading } = useAsync(() => remote.listServices(), [])
   return (
     <>
-      <PageHero photo="vignes" title="Services"><p>Gestion de cave, conseil d'achat, constitution d'une cave et inventaire. Vous réglez directement auprès de moi, hors site.</p></PageHero>
+      <PageHero photo="vignes" title="Services"><p>Un abonnement pour accéder à votre espace Ma cave et, sur demande, un inventaire sur place. Vous réglez directement auprès de moi, hors site.</p></PageHero>
       <div className="container section">
-        {loading ? <Loading /> : (
-          <div className={'tiles' + ((data ?? []).length % 3 === 1 || (data ?? []).length === 2 ? ' two' : '')}>
-            {(data ?? []).map((s) => (
-              <Link key={s.id} to={`/services/${s.slug}`} className="tile" style={{ minHeight: 360 }}>
-                <div className="ph"><Photo k={servicePhoto(s.slug)} sizes="(min-width: 760px) 33vw, 100vw" /></div>
-                <div className="tile-body"><span className="price">{s.tarif}</span><h3>{s.titre}</h3><p>{s.resume}</p></div>
-              </Link>
-            ))}
-          </div>
-        )}
+        {loading ? <Loading /> : <Offers services={data ?? []} />}
       </div>
     </>
   )
@@ -259,13 +284,15 @@ export function ServiceDetail() {
         <div className="stack">
           <Link to="/services" className="small">Tous les services</Link>
           <Prose text={s.description} />
+          {s.slug === OFFRE_ACCES && (data ?? []).filter((x) => x.slug !== OFFRE_ACCES).map((x) => <OfferOption key={x.id} s={x} />)}
         </div>
         <aside className="panel aside-card" aria-label="Tarif">
           <div>
             <div className="small muted">Tarif</div>
-            <div className="display" style={{ fontSize: 26, lineHeight: 1.2 }}>{s.tarif}</div>
+            <div className="display" style={{ fontSize: 26, lineHeight: 1.2 }}><Tarif s={s} /></div>
           </div>
-          <Link to={`/contact?objet=Service&sujet=${encodeURIComponent(s.titre)}`} className="btn btn-primary">Demander ce service</Link>
+          {s.slug === OFFRE_ACCES && <p className="xs muted">Règlement hors site, aucun paiement en ligne.</p>}
+          <Link to={offerAction(s).to} className="btn btn-primary">{offerAction(s).label}</Link>
         </aside>
       </div>
     </>
@@ -379,7 +406,7 @@ export function Events() {
 
 export function Contact() {
   const [sp] = useSearchParams()
-  const [objet, setObjet] = useState(sp.get('objet') ?? 'Autre')
+  const [objet, setObjet] = useState(() => { const o = sp.get('objet') ?? ''; return OBJETS_CONTACT.includes(o) ? o : 'Autre' })
   const [sent, setSent] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
@@ -405,7 +432,7 @@ export function Contact() {
 
   return (
     <>
-      <PageHero photo="cave-couloir" title="Contact"><p>Une question sur votre cave, un service, une soirée : écrivez-moi.</p></PageHero>
+      <PageHero photo="cave-couloir" title="Contact"><p>Une question sur l'abonnement, un inventaire sur place, une soirée : écrivez-moi.</p></PageHero>
       {sent ? (
         <div className="container"><Empty title="Message envoyé" action={<Link to="/" className="btn btn-primary">Retour à l'accueil</Link>}>Merci. Un accusé de réception vous est envoyé par e-mail, et je vous réponds dès que possible.</Empty></div>
       ) : (
@@ -419,7 +446,7 @@ export function Contact() {
               <Field label="Téléphone (facultatif)"><input name="tel" type="tel" autoComplete="tel" /></Field>
               <Field label="Objet">
                 <select value={objet} onChange={(e) => setObjet(e.target.value)}>
-                  {['Service', 'Événement', 'Gestion de ma cave', 'Autre'].map((o) => <option key={o}>{o}</option>)}
+                  {OBJETS_CONTACT.map((o) => <option key={o}>{o}</option>)}
                 </select>
               </Field>
             </div>

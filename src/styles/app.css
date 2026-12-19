@@ -533,3 +533,16 @@ svg:not([width]) { width: 1.25em; height: 1.25em; flex: none; }
 /* Statuts lisibles sur verre sombre */
 .glass { --st-urgence: #FF9A9A; --st-rapidement: #F0A24B; --st-apogee: #C9B0F0; --st-pret: #8FDA9E; --st-garde: #9CC2F5; --st-nr: #C4CCCD; }
 @media (min-width: 760px) { .tiles.two { grid-template-columns: repeat(2, 1fr); } }
+
+/* Offres : l'abonnement en grand, les options en lignes discrètes */
+.offers { display: grid; gap: var(--s3); }
+.offer-main { min-height: 380px; }
+.offer-main .tile-body { max-width: 620px; }
+.offer-main h3 { font-size: clamp(1.75rem, 3.6vw, 2.5rem); }
+.offer-option { display: flex; gap: var(--s4); align-items: center; justify-content: space-between; flex-wrap: wrap; padding: var(--s4); background: var(--surface); border: 1.5px solid var(--border); border-radius: var(--r-md); }
+.offer-option-title { font: 600 1.125rem/1.2 var(--font-display); color: var(--text); text-decoration: none; }
+.offer-option-title:hover { text-decoration: underline; }
+
+/* Contenu à fournir : emplacement marqué, jamais un texte inventé */
+.todo { display: inline-block; border: 1.5px dashed currentColor; border-radius: var(--r-sm); padding: 2px 8px; font-size: var(--t-xs); font-weight: 700; line-height: 1.4; }
+.offer-option-text { display: grid; gap: 4px; flex: 1 1 320px; }

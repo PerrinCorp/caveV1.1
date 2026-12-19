@@ -1,7 +1,7 @@
 import type { Article, AuditEntry, CaveData, Client, ContactRequest, InternalNote, Op, Service, Session, SoireeRequest } from '../lib/types'
 import { slugify, type ClientRow, type Remote } from './remote'
 import { applyOps } from './apply'
-import { quantiteOf } from '../lib/wine'
+import { quantiteOf, today } from '../lib/wine'
 import { ADMIN_ID, CLAIRE, legalPages, seedArticles, seedCave, seedClients, seedContacts, seedNotes, seedServices, seedSoirees } from './seed'
 
 interface ServerState {
@@ -15,13 +15,20 @@ interface ServerState {
   contacts: ContactRequest[]
 }
 
-const KEY = 'cave-demo-v1'
+const KEY = 'cave-demo-v2' // v2 : offres et données du feedback de décembre 2026
 const SESSION_KEY = 'cave-demo-session'
 
 const personas: Record<string, Session> = {
   'claire.dubois@exemple.be': { id: 'u-claire', email: 'claire.dubois@exemple.be', role: 'client', prenom: 'Claire', nom: 'Dubois', clientId: CLAIRE },
   'marc.lambert@exemple.be': { id: 'u-marc', email: 'marc.lambert@exemple.be', role: 'client', prenom: 'Marc', nom: 'Lambert', clientId: 'c-marc' },
   'benjamin@exemple.be': { id: ADMIN_ID, email: 'benjamin@exemple.be', role: 'admin', prenom: 'Benjamin', nom: 'Peterkenne', clientId: null },
+}
+
+/** Comme my_client_id() côté serveur : après la fin d'abonnement, la cave n'est plus accessible. */
+function withAccess(s: Session | null): Session | null {
+  if (!s?.clientId) return s
+  const c = load().clients.find((x) => x.id === s.clientId)
+  return c?.finAcces && c.finAcces < today() ? { ...s, clientId: null } : s
 }
 
 const empty = (): CaveData => ({ lines: [], movements: [], tastings: [], comments: [] })
@@ -46,13 +53,13 @@ export const demoRemote: Remote = {
   mode: 'demo',
 
   async currentSession() {
-    try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null') } catch { return null }
+    try { return withAccess(JSON.parse(localStorage.getItem(SESSION_KEY) || 'null')) } catch { return null }
   },
   async signIn(email) {
     const s = personas[email.trim().toLowerCase()]
     if (!s) throw new Error('Identifiants inconnus. En mode démo, choisissez un profil proposé.')
     localStorage.setItem(SESSION_KEY, JSON.stringify(s))
-    return s
+    return withAccess(s)!
   },
   async signOut() { localStorage.removeItem(SESSION_KEY) },
   async activate() {
@@ -109,6 +116,12 @@ export const demoRemote: Remote = {
     const s = load()
     const c = s.clients.find((x) => x.id === id)
     if (c) c.statut = statut
+    save(s)
+  },
+  async setFinAcces(id, date) {
+    const s = load()
+    const c = s.clients.find((x) => x.id === id)
+    if (c) c.finAcces = date || undefined
     save(s)
   },
   async listNotes(clientId) { return load().notes.filter((n) => n.clientId === clientId) },

@@ -24,6 +24,8 @@ export interface Client {
   etiquettes: string[]
   creeLe: string
   derniereActivite?: string
+  /** Fin d'abonnement (AAAA-MM-JJ), saisie par le conseiller. */
+  finAcces?: string
 }
 
 export interface CaveLine {
