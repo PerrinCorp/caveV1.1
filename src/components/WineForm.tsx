@@ -1,6 +1,6 @@
 import { useMemo, useState, type FormEvent } from 'react'
-import type { CaveLine, Couleur, TypeVin } from '../lib/types'
-import { ACCORDS, COULEURS, FORMATS, TYPES, currentYear, validerPeriode } from '../lib/wine'
+import type { CaveLine, Couleur, Garde, TypeVin } from '../lib/types'
+import { ACCORDS, COULEURS, FORMATS, GARDES, JEUNE_MAX, JEUNE_MIN, TYPES, ansJeune, currentYear, periodeJeune, validerPeriode } from '../lib/wine'
 import { REFS, findRef, prefillFromRef } from '../lib/refs'
 import { compressImage } from '../lib/image'
 import { Field } from './ui'
@@ -15,9 +15,11 @@ interface Props {
   submitLabel: string
   onSubmit: (l: LineInput, quantite: number) => void
   onCancel: () => void
+  /** Année d'achat (premier mouvement d'entrée) : point de départ d'un vin à boire jeune non millésimé. */
+  anneeAchat?: number
 }
 
-export function WineForm({ initial, withQuantity = true, submitLabel, onSubmit, onCancel }: Props) {
+export function WineForm({ initial, withQuantity = true, submitLabel, onSubmit, onCancel, anneeAchat }: Props) {
   const [domaine, setDomaine] = useState(initial?.domaine ?? '')
   const [cuvee, setCuvee] = useState(initial?.cuvee ?? '')
   const [nv, setNv] = useState(initial ? initial.millesime == null : false)
@@ -38,6 +40,8 @@ export function WineForm({ initial, withQuantity = true, submitLabel, onSubmit, 
   const [apD, setApD] = useState(initial?.apogeeDebut != null ? String(initial.apogeeDebut) : '')
   const [apF, setApF] = useState(initial?.apogeeFin != null ? String(initial.apogeeFin) : '')
   const [fin, setFin] = useState(initial?.fin != null ? String(initial.fin) : '')
+  const [garde, setGarde] = useState<Garde>(initial?.garde ?? 'garde')
+  const [ans, setAns] = useState(initial?.garde === 'jeune' && initial.debut != null && initial.fin != null ? String(ansJeune(initial as CaveLine)) : '')
   const [accords, setAccords] = useState<string[]>(initial?.accords ?? [])
   const [accordsLibre, setAccordsLibre] = useState(initial?.accordsLibre ?? '')
   const [photo, setPhoto] = useState<string | undefined>(initial?.photo)
@@ -46,6 +50,7 @@ export function WineForm({ initial, withQuantity = true, submitLabel, onSubmit, 
 
   const cuvees = useMemo(() => REFS.filter((r) => !domaine || r.domaine.toLowerCase() === domaine.trim().toLowerCase()).map((r) => r.cuvee), [domaine])
   const millesimeNum = nv ? null : num(millesime) ?? null
+  const depart = millesimeNum ?? anneeAchat ?? currentYear()
 
   const tryPrefill = (d: string, c: string, m: number | null) => {
     const r = findRef(d, c)
@@ -53,6 +58,7 @@ export function WineForm({ initial, withQuantity = true, submitLabel, onSubmit, 
     const p = prefillFromRef(r, m)
     setCouleur(p.couleur as Couleur); setType((p.type as TypeVin) ?? 'tranquille'); setAppellation(p.appellation ?? ''); setRegion(p.region ?? ''); setPays(p.pays ?? '')
     setCepages((p.cepages ?? []).join(', ')); setAccords(p.accords ?? [])
+    setGarde(p.garde ?? 'garde'); if (r.jeuneAns) setAns(String(r.jeuneAns))
     if (m != null) { setDebut(String(p.debut ?? '')); setApD(String(p.apogeeDebut ?? '')); setApF(String(p.apogeeFin ?? '')); setFin(String(p.fin ?? '')) }
     setSuggested(true)
   }
@@ -71,7 +77,8 @@ export function WineForm({ initial, withQuantity = true, submitLabel, onSubmit, 
     const line: LineInput = {
       domaine: domaine.trim(), cuvee: cuvee.trim(), millesime: millesimeNum, couleur, type, appellation: appellation.trim() || undefined,
       pays: pays.trim() || undefined, region: region.trim() || undefined, cepages: cepages.split(',').map((x) => x.trim()).filter(Boolean),
-      degre: num(degre), formatCl: Number(formatCl), debut: num(debut), apogeeDebut: num(apD), apogeeFin: num(apF), fin: num(fin),
+      degre: num(degre), formatCl: Number(formatCl), debut: num(debut), apogeeDebut: num(apD), apogeeFin: num(apF), fin: num(fin), garde,
+      ...(garde === 'jeune' ? periodeJeune(depart, Number(ans.trim() || NaN)) : {}),
       accords, accordsLibre: accordsLibre.trim() || undefined, prix: num(prix), emplacement: emplacement.trim() || undefined, photo,
     }
     const p = validerPeriode(line)
@@ -146,6 +153,21 @@ export function WineForm({ initial, withQuantity = true, submitLabel, onSubmit, 
             <Field label="Degré d'alcool (% vol.)" error={errors.degre}><input type="text" inputMode="decimal" value={degre} onChange={(e) => setDegre(e.target.value)} /></Field>
           </div>
           <Field label="Emplacement" hint="Par exemple : Cave, casier B3"><input type="text" value={emplacement} onChange={(e) => setEmplacement(e.target.value)} /></Field>
+          <Field label="Potentiel de garde">
+            <div className="seg" role="radiogroup" aria-label="Potentiel de garde">
+              {GARDES.map((g) => (
+                <button type="button" key={g.value} role="radio" aria-checked={garde === g.value} className={'chip' + (garde === g.value ? ' on' : '')} onClick={() => setGarde(g.value)}>{g.label}</button>
+              ))}
+            </div>
+          </Field>
+          {garde === 'jeune' ? (
+            <div>
+              <Field label="À boire dans les N ans" error={errors.periode}
+                hint={`De ${JEUNE_MIN} à ${JEUNE_MAX} ans, à partir ${millesimeNum != null ? `du millésime ${millesimeNum}` : `de l'année d'achat, ${depart}`}.${num(ans) ? ` À boire avant ${depart + Number(ans)}.` : ''}`}>
+                <input type="number" inputMode="numeric" min={JEUNE_MIN} max={JEUNE_MAX} step={1} value={ans} onChange={(e) => setAns(e.target.value)} />
+              </Field>
+            </div>
+          ) : (
           <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
             <legend className="label" style={{ marginBottom: 8 }}>Période idéale de dégustation (années)</legend>
             <div className="form-grid two">
@@ -156,6 +178,7 @@ export function WineForm({ initial, withQuantity = true, submitLabel, onSubmit, 
             </div>
             {errors.periode && <p className="err" role="alert" style={{ color: 'var(--danger)', fontWeight: 600, fontSize: 13 }}>{errors.periode}</p>}
           </fieldset>
+          )}
           <Field label="Accords mets-vins">
             <div className="seg">
               {ACCORDS.map((a) => (

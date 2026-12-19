@@ -10,6 +10,8 @@ interface W {
   d: string; c: string; m: number | null; col: CaveLine['couleur']; app?: string; reg?: string; pays?: string
   cep?: string[]; deb?: number; ap?: [number, number]; fin?: number; acc?: string[]; q: number; prix?: number
   emp?: string; fav?: boolean; origin?: 'client' | 'conseiller'; type?: CaveLine['type']; fmt?: number
+  /** Vin à boire jeune : « à boire dans les N ans » à partir du millésime (deb = m, fin = m + N). */
+  jeune?: number
 }
 
 const wines: W[] = [
@@ -22,10 +24,11 @@ const wines: W[] = [
   { d: 'Champagne Egly-Ouriet', c: 'Brut Tradition Grand Cru', m: null, col: 'blanc', app: 'Champagne', reg: 'Champagne', pays: 'France', cep: ['Pinot noir', 'Chardonnay'], type: 'effervescent', deb: Y - 2, fin: Y + 3, acc: ['Apéritif', 'Fruits de mer et crustacés'], q: 4, prix: 58, emp: 'Frigo' },
   { d: 'Tenuta San Guido', c: 'Sassicaia', m: Y - 8, col: 'rouge', app: 'Bolgheri Sassicaia', reg: 'Toscane', pays: 'Italie', cep: ['Cabernet sauvignon', 'Cabernet franc'], deb: Y - 1, ap: [Y + 2, Y + 10], fin: Y + 18, acc: ['Viandes rouges'], q: 3, prix: 190, emp: 'Cave, casier B2', fmt: 75 },
   { d: 'Clos Rougeard', c: 'Les Poyeux', m: Y - 10, col: 'rouge', app: 'Saumur-Champigny', reg: 'Loire', pays: 'France', cep: ['Cabernet franc'], deb: Y - 4, ap: [Y - 2, Y + 3], fin: Y + 9, acc: ['Viandes blanches', 'Fromages à pâte dure'], q: 5, prix: 55, emp: 'Cave, casier A5', origin: 'conseiller' },
-  { d: 'Domaine Tempier', c: 'Bandol rosé', m: Y - 1, col: 'rose', app: 'Bandol', reg: 'Provence', pays: 'France', cep: ['Mourvèdre', 'Grenache'], deb: Y - 1, fin: Y, acc: ['Apéritif', 'Cuisine épicée ou exotique'], q: 4, prix: 27, emp: 'Cave, casier C3' },
+  { d: 'Domaine Tempier', c: 'Bandol rosé', m: Y - 1, col: 'rose', app: 'Bandol', reg: 'Provence', pays: 'France', cep: ['Mourvèdre', 'Grenache'], jeune: 2, acc: ['Apéritif', 'Cuisine épicée ou exotique'], q: 4, prix: 27, emp: 'Cave, casier C3' },
   { d: 'Domaine Gramenon', c: 'La Mémé', m: Y - 5, col: 'rouge', app: 'Côtes-du-Rhône', reg: 'Rhône', pays: 'France', cep: ['Grenache'], deb: Y - 2, ap: [Y, Y + 3], fin: Y + 6, acc: ['Plats végétariens', 'Viandes rouges'], q: 8, prix: 22, emp: 'Cave, casier A1' },
   { d: 'Château Climens', c: 'Barsac', m: Y - 11, col: 'blanc', app: 'Barsac', reg: 'Bordeaux', pays: 'France', cep: ['Sémillon'], type: 'moelleux', deb: Y - 3, ap: [Y, Y + 12], fin: Y + 25, acc: ['Fromages bleus', 'Desserts aux fruits'], q: 2, prix: 70, emp: 'Cave, casier C5', fmt: 50 },
   { d: 'Bodega Chacra', c: 'Barda', m: Y - 3, col: 'rouge', app: 'Patagonie', reg: 'Río Negro', pays: 'Argentine', cep: ['Pinot noir'], deb: Y, fin: Y + 6, acc: ['Volaille', 'Plats végétariens'], q: 3, prix: 41, emp: 'Cave, casier A3' },
+  { d: 'Domaine Lapierre', c: 'Raisins Gaulois', m: Y - 2, col: 'rouge', app: 'Vin de France', reg: 'Beaujolais', pays: 'France', cep: ['Gamay'], jeune: 2, acc: ['Entrées et charcuterie', 'Apéritif'], q: 3, prix: 14, emp: 'Cave, casier A6' },
   { d: 'Domaine Overnoy-Houillon', c: 'Savagnin', m: Y - 7, col: 'orange', app: 'Arbois', reg: 'Jura', pays: 'France', cep: ['Savagnin'], deb: Y - 2, fin: Y + 4, acc: ['Fromages à pâte dure', 'Volaille'], q: 0, prix: 52, emp: 'Cave, casier C2' },
 ]
 
@@ -38,7 +41,8 @@ export function seedCave(): CaveData {
     lines.push({
       id, clientId: CLAIRE, domaine: w.d, cuvee: w.c, millesime: w.m, couleur: w.col, type: w.type ?? 'tranquille',
       appellation: w.app, pays: w.pays, region: w.reg, cepages: w.cep ?? [], formatCl: w.fmt ?? 75,
-      debut: w.deb, apogeeDebut: w.ap?.[0], apogeeFin: w.ap?.[1], fin: w.fin, accords: w.acc ?? [],
+      debut: w.jeune && w.m != null ? w.m : w.deb, apogeeDebut: w.ap?.[0], apogeeFin: w.ap?.[1],
+      fin: w.jeune && w.m != null ? w.m + w.jeune : w.fin, garde: w.jeune ? 'jeune' : 'garde', accords: w.acc ?? [],
       prix: w.prix, emplacement: w.emp, favori: !!w.fav, origine, creePar: by,
       creeLe: iso(220 - i * 9), modifieLe: iso(30 + i),
     })

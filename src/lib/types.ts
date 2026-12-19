@@ -4,6 +4,8 @@ export type Role = 'client' | 'admin'
 export type Sens = 'entree' | 'sortie' | 'correction'
 export type Occasion = 'quotidien' | 'amis' | 'fete' | 'autre'
 export type Ressenti = 'trop_tot' | 'parfait' | 'trop_tard'
+/** Potentiel de garde : vin de garde (période et apogée) ou vin à boire jeune (« à boire dans les N ans »). */
+export type Garde = 'garde' | 'jeune'
 
 export interface Session {
   id: string
@@ -46,6 +48,8 @@ export interface CaveLine {
   apogeeDebut?: number
   apogeeFin?: number
   fin?: number
+  /** Absent sur d'anciennes données : vaut alors 'garde'. */
+  garde: Garde
   accords: string[]
   accordsLibre?: string
   prix?: number

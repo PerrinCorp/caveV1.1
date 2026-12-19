@@ -1,4 +1,4 @@
-import type { CaveData, CaveLine, Couleur, Movement, Tasting } from './types'
+import type { CaveData, CaveLine, Couleur, Garde, Movement, Tasting } from './types'
 
 export const COULEURS: { value: Couleur; label: string; css: string }[] = [
   { value: 'rouge', label: 'Rouge', css: 'var(--vin-rouge)' },
@@ -55,10 +55,35 @@ export const STATUTS: Record<StatutKey, { label: string; rank: number; css: stri
 
 export const currentYear = () => new Date().getFullYear()
 
-/** RG-06 / annexe D : le premier statut dont la condition est vraie s'applique. */
-export function statut(l: Pick<CaveLine, 'debut' | 'fin' | 'apogeeDebut' | 'apogeeFin'>, quantite: number, A = currentYear()): StatutKey {
+export const GARDES: { value: Garde; label: string }[] = [
+  { value: 'garde', label: 'Vin de garde' },
+  { value: 'jeune', label: 'À boire jeune' },
+]
+export const JEUNE_MIN = 1
+export const JEUNE_MAX = 10
+export const estJeune = (l: { garde?: Garde }) => l.garde === 'jeune'
+
+/** Vin à boire jeune : année de départ = millésime, sinon année d'achat (premier mouvement d'entrée), sinon l'année en cours. */
+export function anneeDepart(l: Pick<CaveLine, 'id' | 'millesime'>, movements: Movement[] = []): number {
+  if (l.millesime != null) return l.millesime
+  const entrees = movements.filter((m) => m.lineId === l.id && m.sens === 'entree' && !m.supprimeLe).map((m) => m.date).sort()
+  return entrees.length ? Number(entrees[0].slice(0, 4)) : currentYear()
+}
+/** « À boire dans les N ans » : début = départ, fin = départ + N, pas d'apogée. */
+export const periodeJeune = (depart: number, n: number) => ({ debut: depart, fin: depart + n, apogeeDebut: undefined, apogeeFin: undefined })
+/** N d'un vin à boire jeune, lu sur la période stockée. */
+export const ansJeune = (l: Pick<CaveLine, 'debut' | 'fin'>) => (l.debut != null && l.fin != null ? l.fin - l.debut : undefined)
+
+/** RG-06 / annexe D : le premier statut dont la condition est vraie s'applique.
+ *  Vin à boire jeune : « Prêt à boire » jusqu'à l'année limite, « À boire rapidement » l'année limite, « À boire d'urgence » après. */
+export function statut(l: Pick<CaveLine, 'debut' | 'fin' | 'apogeeDebut' | 'apogeeFin'> & { garde?: Garde }, quantite: number, A = currentYear()): StatutKey {
   if (quantite <= 0) return 'epuisee'
   if (l.debut == null) return 'non_renseigne'
+  if (estJeune(l)) {
+    if (l.fin != null && A > l.fin) return 'urgence'
+    if (l.fin != null && A === l.fin) return 'rapidement'
+    return 'pret'
+  }
   if (A < l.debut) return 'en_garde'
   if (l.fin != null && A > l.fin) return 'urgence'
   if (l.fin != null && A === l.fin) return 'rapidement'
@@ -78,7 +103,14 @@ export function noteMoyenne(tastings: Tasting[], lineId: string): { moyenne: num
 }
 
 /** RG-05 : validation de la période idéale. Retourne un message ou null. */
-export function validerPeriode(l: Pick<CaveLine, 'debut' | 'fin' | 'apogeeDebut' | 'apogeeFin' | 'millesime'>): string | null {
+export function validerPeriode(l: Pick<CaveLine, 'debut' | 'fin' | 'apogeeDebut' | 'apogeeFin' | 'millesime'> & { garde?: Garde }): string | null {
+  if (estJeune(l)) {
+    const n = ansJeune(l)
+    if (n == null || !Number.isInteger(n) || n < JEUNE_MIN || n > JEUNE_MAX) return `Indiquez un nombre d'années entre ${JEUNE_MIN} et ${JEUNE_MAX}.`
+    if (l.millesime != null && l.debut !== l.millesime) return 'Pour un vin à boire jeune, la période part du millésime.'
+    if (l.apogeeDebut != null || l.apogeeFin != null) return 'Un vin à boire jeune n\'a pas d\'apogée.'
+    return null
+  }
   if (l.debut != null && l.fin != null && l.debut > l.fin) return 'L\'année de début doit précéder l\'année de fin.'
   if (l.debut != null && l.millesime != null && l.debut < l.millesime) return 'La période ne peut pas commencer avant le millésime.'
   if ((l.apogeeDebut != null) !== (l.apogeeFin != null)) return 'Indiquez les deux années de l\'apogée, ou aucune.'

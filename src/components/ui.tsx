@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import type { CaveLine, Couleur } from '../lib/types'
 import { Photo, winePhoto } from '../lib/photos'
-import { COULEURS, STATUTS, currentYear, fmtFormat, fmtMillesime, fmtNote, type Row, type StatutKey } from '../lib/wine'
+import { COULEURS, STATUTS, currentYear, estJeune, fmtFormat, fmtMillesime, fmtNote, type Row, type StatutKey } from '../lib/wine'
 
 export const colorCss = (c: Couleur) => COULEURS.find((x) => x.value === c)?.css ?? 'var(--vin-rouge)'
 
@@ -59,11 +59,12 @@ export function StatusBadge({ st }: { st: StatutKey }) {
 }
 
 /** La frise : fenêtre de dégustation du vin, avec l'année en cours repérée. Objet signature de l'application. */
-export function Frise({ line, big = false }: { line: Pick<CaveLine, 'debut' | 'fin' | 'apogeeDebut' | 'apogeeFin' | 'couleur'>; big?: boolean }) {
+export function Frise({ line, big = false }: { line: Pick<CaveLine, 'debut' | 'fin' | 'apogeeDebut' | 'apogeeFin' | 'couleur'> & Partial<Pick<CaveLine, 'garde'>>; big?: boolean }) {
   const A = currentYear()
   if (line.debut == null) {
     return <div className="xs muted">Période idéale non renseignée</div>
   }
+  if (estJeune(line) && line.fin != null) return <FriseJeune line={line} big={big} />
   const open = line.fin == null
   const lo = Math.min(line.debut, A) - 1
   const hi = Math.max(line.fin ?? line.debut + 9, A, line.apogeeFin ?? 0) + 2
@@ -86,6 +87,30 @@ export function Frise({ line, big = false }: { line: Pick<CaveLine, 'debut' | 'f
         <span>{line.debut}</span>
         {line.apogeeDebut != null && big && <span>Apogée {line.apogeeDebut} à {line.apogeeFin}</span>}
         <span>{open ? 'ouverte' : line.fin}</span>
+      </div>
+    </div>
+  )
+}
+
+/** Vin à boire jeune : pas de zone d'apogée, une limite. */
+function FriseJeune({ line, big }: { line: Pick<CaveLine, 'debut' | 'fin' | 'couleur'>; big: boolean }) {
+  const A = currentYear()
+  const debut = line.debut!, fin = line.fin!
+  const lo = Math.min(debut, A) - 1
+  const hi = Math.max(fin, A) + 2
+  const pct = (y: number) => ((y - lo) / (hi - lo)) * 100
+  const label = `À boire jeune, de ${debut} à ${fin}. À boire avant ${fin}. Année en cours : ${A}.`
+  return (
+    <div className={'frise jeune' + (big ? ' big' : '')} role="img" aria-label={label} style={{ ['--c' as string]: colorCss(line.couleur) }}>
+      <div className="frise-rail">
+        <div className="frise-track">
+          <div className="frise-band" style={{ left: `${pct(debut)}%`, width: `${pct(fin + 1) - pct(debut)}%` }} />
+        </div>
+        <div className="frise-now" style={{ left: `calc(${pct(A + 0.5)}% - 1.5px)` }} />
+      </div>
+      <div className="frise-years num">
+        <span>{debut}</span>
+        <span>À boire avant {fin}</span>
       </div>
     </div>
   )

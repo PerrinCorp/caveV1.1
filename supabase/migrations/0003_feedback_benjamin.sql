@@ -20,3 +20,15 @@ insert into services (slug, titre, resume, description, tarif, ordre, mis_en_ava
 on conflict (slug) do update set
   titre = excluded.titre, resume = excluded.resume, description = excluded.description,
   tarif = excluded.tarif, ordre = excluded.ordre, mis_en_avant = excluded.mis_en_avant, visible = excluded.visible;
+
+-- ───────── 2. Vins à boire jeunes ─────────
+-- 'jeune' : « à boire dans les N ans » ; debut = millésime (ou année d'achat), fin = debut + N, pas d'apogée.
+-- Le calcul et les statuts sont faits par l'application (src/lib/wine.ts) ; la base garde la cohérence.
+alter table cave_lines add column garde text not null default 'garde' check (garde in ('garde','jeune'));
+alter table wine_refs add column garde text not null default 'garde' check (garde in ('garde','jeune'));
+
+alter table cave_lines add constraint cave_lines_jeune_periode check (
+  garde = 'garde'
+  or (apogee_debut is null and apogee_fin is null
+      and (debut is null or (fin is not null and fin - debut between 1 and 10)))
+) not valid;

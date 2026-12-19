@@ -7,7 +7,7 @@ import { useCaveCtx } from '../lib/cavectx'
 import { useToast } from '../lib/toast'
 import type { CaveLine, Tasting } from '../lib/types'
 import {
-  ACCORDS, COULEURS, FORMATS, STATUTS, TYPES, couleurLabel, fmtDate, fmtEuro, fmtFormat, fmtMillesime, fmtNote, rows,
+  ACCORDS, COULEURS, FORMATS, STATUTS, TYPES, anneeDepart, ansJeune, couleurLabel, estJeune, fmtDate, fmtEuro, fmtFormat, fmtMillesime, fmtNote, periodeJeune, rows,
   type Row, type StatutKey,
 } from '../lib/wine'
 
@@ -275,7 +275,7 @@ export function WineDetail({ base }: { base: string }) {
             <div className="panel stack">
               <div className="row-between"><h3 style={{ margin: 0 }}>Fenêtre de dégustation</h3></div>
               <Frise big line={l} />
-              <p className="small muted" style={{ margin: 0 }}>Le trait noir marque l'année en cours.</p>
+              <p className="small muted" style={{ margin: 0 }}>{estJeune(l) ? `Vin à boire jeune, dans les ${ansJeune(l)} ans. ` : ''}Le trait noir marque l'année en cours.</p>
             </div>
             <div className="panel">
               <div className="row-between">
@@ -384,7 +384,7 @@ export function WineDetail({ base }: { base: string }) {
       {editT && <TastingSheet store={store} tasting={editT} onClose={() => setEditT(null)} />}
       {mode === 'edit' && (
         <Sheet title="Modifier le vin" onClose={() => setMode(null)}>
-          <WineForm initial={l} withQuantity={false} submitLabel="Enregistrer" onCancel={() => setMode(null)}
+          <WineForm initial={l} withQuantity={false} submitLabel="Enregistrer" onCancel={() => setMode(null)} anneeAchat={anneeDepart({ id: l.id, millesime: null }, d.movements)}
             onSubmit={(input) => { store.updateLine({ ...l, ...input }); setMode(null); toast('Fiche enregistrée.') }} />
         </Sheet>
       )}
@@ -417,7 +417,9 @@ function DuplicateSheet({ line, onClose, onDone }: { line: CaveLine; onClose: ()
     const { id: _i, clientId: _c, origine: _o, creePar: _p, creeLe: _l, modifieLe: _m, favori: _f, ...rest } = line
     const shift = mil - (line.millesime ?? mil)
     const input = { ...rest, millesime: mil, photo: undefined, debut: line.debut != null ? line.debut + shift : undefined, fin: line.fin != null ? line.fin + shift : undefined,
-      apogeeDebut: line.apogeeDebut != null ? line.apogeeDebut + shift : undefined, apogeeFin: line.apogeeFin != null ? line.apogeeFin + shift : undefined }
+      apogeeDebut: line.apogeeDebut != null ? line.apogeeDebut + shift : undefined, apogeeFin: line.apogeeFin != null ? line.apogeeFin + shift : undefined,
+      // Vin à boire jeune : même type de garde et même N, à partir du nouveau millésime
+      ...(estJeune(line) && ansJeune(line) != null ? periodeJeune(mil, ansJeune(line)!) : {}) }
     const dup = store.findDuplicate(input)
     if (dup) { setErr('Ce millésime existe déjà dans la cave. Ajoutez-y des bouteilles depuis sa fiche.'); return }
     onDone(store.addLine(input, qty))
@@ -425,7 +427,7 @@ function DuplicateSheet({ line, onClose, onDone }: { line: CaveLine; onClose: ()
   return (
     <Sheet title="Dupliquer pour un autre millésime" onClose={onClose}>
       <div className="form-grid">
-        <p className="small muted" style={{ margin: 0 }}>{line.cuvee}, {line.domaine}. La période idéale est décalée de la même différence d'années.</p>
+        <p className="small muted" style={{ margin: 0 }}>{line.cuvee}, {line.domaine}. {estJeune(line) ? `Vin à boire jeune : à boire dans les ${ansJeune(line) ?? 'N'} ans à partir du nouveau millésime.` : 'La période idéale est décalée de la même différence d\'années.'}</p>
         <div className="form-grid two">
           <Field label="Nouveau millésime"><input type="number" inputMode="numeric" value={m} onChange={(e) => setM(e.target.value)} /></Field>
           <Field label="Quantité"><input type="number" inputMode="numeric" value={q} onChange={(e) => setQ(e.target.value)} /></Field>
