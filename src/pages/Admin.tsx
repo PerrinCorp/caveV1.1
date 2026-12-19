@@ -5,7 +5,8 @@ import { TastingSheet } from '../components/Sheets'
 import { CaveProvider, useCaveCtx } from '../lib/cavectx'
 import { useAsync } from '../lib/hooks'
 import { useToast } from '../lib/toast'
-import type { Article, ContactRequest, Service, SoireeRequest, Tasting } from '../lib/types'
+import type { Article, ContactRequest, Service, SoireeRequest, Tasting, WineRequest } from '../lib/types'
+import { AucuneDemande, STATUT_DEMANDE_VIN, ZONE_LIVRAISON } from '../components/WineRequests'
 import { COULEURS, STATUTS, couleurLabel, fmtDate, fmtDateTime, fmtEuro, fmtNote, plural, profil, rows } from '../lib/wine'
 import { remote } from '../data'
 import type { ClientRow } from '../data/remote'
@@ -26,6 +27,7 @@ export function AdminDashboard() {
   const clients = useAsync(() => remote.listClients(), [])
   const soirees = useAsync(() => remote.listSoirees(), [])
   const contacts = useAsync(() => remote.listContacts(), [])
+  const demandes = useAsync(() => remote.listWineRequests(), [])
   const caves = useAsync(async () => {
     const list = await remote.listClients()
     return Promise.all(list.map(async (c) => ({ c, data: await remote.fetchCave(c.id) })))
@@ -36,6 +38,7 @@ export function AdminDashboard() {
   const bouteilles = c.reduce((s, x) => s + x.bouteilles, 0)
   const nouvelles = (soirees.data ?? []).filter((s) => s.statut === 'nouvelle')
   const msgs = (contacts.data ?? []).filter((m) => m.statut === 'nouveau')
+  const vins = (demandes.data ?? []).filter((d) => d.statut === 'nouvelle')
   const opportunites = (caves.data ?? []).map(({ c, data }) => {
     const r = rows(data)
     return { c, urgents: r.filter((x) => x.qty > 0 && x.st === 'urgence' || x.qty > 0 && x.st === 'rapidement').length }
@@ -46,10 +49,11 @@ export function AdminDashboard() {
   return (
     <div className="stack-lg">
       <h1>Tableau de bord</h1>
-      <div className="kpis">
+      <div className="kpis" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))' }}>
         <Link to="/admin/clients" className="kpi" style={{ textDecoration: 'none', color: 'inherit' }}><b className="num">{actifs.length} / {c.length}</b><span>{actifs.length > 1 ? 'clients actifs' : 'client actif'}, {plural(c.filter((x) => x.statut === 'invite').length, 'invitation')} en attente</span></Link>
         <div className="kpi"><b className="num">{bouteilles}</b><span>bouteilles gérées, toutes caves</span></div>
         <Link to="/admin/soirees" className="kpi" style={{ textDecoration: 'none', color: 'inherit' }}><b className="num">{nouvelles.length}</b><span>{nouvelles.length > 1 ? 'demandes' : 'demande'} de soirée à traiter</span></Link>
+        <Link to="/admin/vins" className="kpi" style={{ textDecoration: 'none', color: 'inherit' }}><b className="num">{vins.length}</b><span>{vins.length > 1 ? 'demandes' : 'demande'} de vins à traiter</span></Link>
         <Link to="/admin/contacts" className="kpi" style={{ textDecoration: 'none', color: 'inherit' }}><b className="num">{msgs.length}</b><span>{msgs.length > 1 ? 'messages non lus' : 'message non lu'}</span></Link>
       </div>
 
@@ -65,8 +69,9 @@ export function AdminDashboard() {
         <div className="panel stack">
           <h2>À traiter</h2>
           {nouvelles.map((s) => <div key={s.id} className="row-between"><Link to="/admin/soirees">{s.clientNom} : {s.typeSoiree}</Link><span className="small muted">{s.dateSouhaitee ? fmtDate(s.dateSouhaitee) : 'Date à fixer'}</span></div>)}
+          {vins.map((d) => <div key={d.id} className="row-between"><Link to="/admin/vins">{d.clientNom ?? 'Client'} : demande de vins</Link><span className="small muted">{fmtDate(d.creeLe)}</span></div>)}
           {msgs.map((m) => <div key={m.id} className="row-between"><Link to="/admin/contacts">{m.nom} : {m.objet}</Link><span className="small muted">{fmtDate(m.creeLe)}</span></div>)}
-          {!nouvelles.length && !msgs.length && <p className="muted small" style={{ margin: 0 }}>Rien en attente.</p>}
+          {!nouvelles.length && !msgs.length && !vins.length && <p className="muted small" style={{ margin: 0 }}>Rien en attente.</p>}
         </div>
       </div>
     </div>
@@ -149,7 +154,7 @@ export function Client360Layout() {
   const toast = useToast()
   if (loading) return <Loading />
   if (!client) return <Empty title="Client introuvable" action={<Link to="/admin/clients" className="btn btn-primary">Retour aux clients</Link>} />
-  const tabs = [['', 'Synthèse'], ['catalogue', 'Cave'], ['consommation', 'Consommation'], ['soirees', 'Soirées'], ['notes', 'Notes internes'], ['journal', 'Journal']]
+  const tabs = [['', 'Synthèse'], ['catalogue', 'Cave'], ['consommation', 'Consommation'], ['vins', 'Demandes de vins'], ['soirees', 'Soirées'], ['notes', 'Notes internes'], ['journal', 'Journal']]
   return (
     <CaveProvider clientId={client.id}>
       <div className="stack">
@@ -310,6 +315,66 @@ function SoireeList({ clientId }: { clientId?: string }) {
 }
 export const ClientSoirees = () => { const { clientId } = useParams(); return <SoireeList clientId={clientId} /> }
 export const AllSoirees = () => <div className="stack"><h1>Demandes de soirée</h1><SoireeList /></div>
+
+function WineRequestList({ clientId }: { clientId?: string }) {
+  const toast = useToast()
+  const { data, loading, reload } = useAsync(() => remote.listWineRequests(clientId), [clientId])
+  if (loading) return <Loading />
+  if (!data?.length) return <AucuneDemande />
+  const change = async (r: WineRequest, statut: WineRequest['statut']) => {
+    try { await remote.updateWineRequest(r.id, statut); toast('Demande mise à jour.'); reload() } catch (x) { toast((x as Error).message, { error: true }) }
+  }
+  return (
+    <div className="stack">
+      {data.map((r) => (
+        <div key={r.id} className="panel stack">
+          <div className="row-between">
+            <div>
+              {clientId ? <b>Demande du {fmtDate(r.creeLe)}</b> : <><Link to={`/admin/clients/${r.clientId}`}><b>{r.clientNom ?? 'Client'}</b></Link><span className="small muted"> · {fmtDate(r.creeLe)}</span></>}
+            </div>
+            <select aria-label="Statut de la demande" value={r.statut} onChange={(e) => change(r, e.target.value as WineRequest['statut'])} style={{ width: 'auto' }}>
+              {Object.entries(STATUT_DEMANDE_VIN).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </select>
+          </div>
+          <p style={{ margin: 0, whiteSpace: 'pre-wrap' }}>{r.recherche}</p>
+          <div className="small muted">Budget : {r.budget} · Commune : {r.commune}{r.delai ? ` · Délai : ${r.delai}` : ''}</div>
+          {!clientId && <div><Link className="btn btn-line btn-sm" to={`/admin/clients/${r.clientId}/vins`}>Voir la fiche client</Link></div>}
+        </div>
+      ))}
+    </div>
+  )
+}
+export const ClientWineRequests = () => { const { clientId } = useParams(); return <WineRequestList clientId={clientId} /> }
+
+/** Paramètre du site affiché dans le formulaire « Demander des vins ». */
+function MinimumCommande() {
+  const toast = useToast()
+  const { data, reload } = useAsync(() => remote.getSettings(), [])
+  const [v, setV] = useState<string | null>(null)
+  const value = v ?? data?.minimumCommande ?? ''
+  return (
+    <form className="panel row" style={{ alignItems: 'end' }} onSubmit={async (e) => {
+      e.preventDefault()
+      try { await remote.saveSettings({ minimumCommande: value.trim() || null }); toast('Minimum de commande enregistré.'); setV(null); reload() }
+      catch (x) { toast((x as Error).message, { error: true }) }
+    }}>
+      <div className="field grow" style={{ maxWidth: 360 }}>
+        <label htmlFor="min-cmd">Minimum de commande</label>
+        <input id="min-cmd" type="text" value={value} placeholder="Par exemple : 150 euros" onChange={(e) => setV(e.target.value)} />
+      </div>
+      <button className="btn btn-line btn-sm" disabled={value === (data?.minimumCommande ?? '')}>Enregistrer</button>
+      <p className="xs muted" style={{ margin: 0, flexBasis: '100%' }}>Affiché aux abonnés avant l'envoi, avec la zone : {ZONE_LIVRAISON} {data && !data.minimumCommande ? 'Tant qu\'il est vide, le formulaire affiche « à fournir ».' : ''}</p>
+    </form>
+  )
+}
+
+export const AllWineRequests = () => (
+  <div className="stack">
+    <h1>Demandes de vins</h1>
+    <MinimumCommande />
+    <WineRequestList />
+  </div>
+)
 
 export function Contacts() {
   const { data, loading, reload } = useAsync(() => remote.listContacts(), [])

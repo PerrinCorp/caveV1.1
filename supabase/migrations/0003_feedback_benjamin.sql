@@ -36,3 +36,48 @@ alter table cave_lines add constraint cave_lines_jeune_periode check (
 -- ───────── 3. Bien servir ─────────
 -- Case « Ouvrir ou carafer environ 2 h avant », modifiable par le client et le conseiller (politiques lines_update existantes).
 alter table cave_lines add column carafer boolean not null default false;
+
+-- ───────── 4. Demandes d'achat de vin ─────────
+create table wine_requests (
+  id uuid primary key default gen_random_uuid(),
+  client_id uuid not null references clients(id) on delete cascade,
+  budget text not null check (char_length(budget) between 1 and 200),
+  recherche text not null check (char_length(recherche) between 1 and 5000),
+  commune text not null check (char_length(commune) between 1 and 200),
+  delai text check (delai is null or char_length(delai) <= 200),
+  statut text not null default 'nouvelle' check (statut in ('nouvelle','en_cours','proposee','livree','annulee')),
+  created_at timestamptz not null default now()
+);
+create index on wine_requests (client_id, created_at desc);
+alter table wine_requests enable row level security;
+
+-- L'abonné (accès en cours) crée et lit les siennes ; le conseiller lit et modifie tout.
+create policy wine_requests_client_read on wine_requests for select using (client_id = my_client_id() or is_admin());
+create policy wine_requests_client_insert on wine_requests for insert with check (
+  client_id = my_client_id() and statut = 'nouvelle'
+);
+create policy wine_requests_admin on wine_requests for all using (is_admin()) with check (is_admin());
+
+-- Date et statut fixés par le serveur à la création
+create or replace function wine_requests_guard() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is not null and not is_admin() then
+    new.statut := 'nouvelle';
+    new.created_at := now();
+  end if;
+  return new;
+end $$;
+create trigger wine_requests_guard before insert on wine_requests for each row execute function wine_requests_guard();
+create trigger audit_wine_requests after insert or update or delete on wine_requests for each row execute function audit_trigger();
+
+-- Paramètres du site (minimum de commande, etc.) : lus par tous, modifiés par le conseiller.
+create table site_settings (
+  cle text primary key,
+  valeur text check (valeur is null or char_length(valeur) <= 500)
+);
+alter table site_settings enable row level security;
+create policy settings_read on site_settings for select using (true);
+create policy settings_admin on site_settings for all using (is_admin()) with check (is_admin());
+-- Minimum de commande : à fournir (null = emplacement marqué dans le formulaire)
+insert into site_settings (cle, valeur) values ('minimum_commande', null) on conflict do nothing;

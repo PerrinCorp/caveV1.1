@@ -5,6 +5,7 @@ import { MovementSheet, OpenSheet, TastingSheet } from '../components/Sheets'
 import { WineForm } from '../components/WineForm'
 import { AvecBienServir, TemperatureVin } from '../components/BienServir'
 import { CASE_CARAFE, CONSEIL_CARAFE } from '../content/service'
+import { DemandeVinsButton } from '../components/WineRequests'
 import { useCaveCtx } from '../lib/cavectx'
 import { useToast } from '../lib/toast'
 import type { CaveLine, Tasting } from '../lib/types'
@@ -143,7 +144,7 @@ export function Catalogue({ base, title = 'Ma cave' }: { base: string; title?: s
     <div className="stack">
       <div className="row-between">
         <h1 style={{ margin: 0 }}>{title}</h1>
-        <Link to={`${base}/ajouter`} className="btn btn-primary btn-sm">{Icon.plus} Ajouter un vin</Link>
+        <div className="row"><DemandeVinsButton /><Link to={`${base}/ajouter`} className="btn btn-primary btn-sm">{Icon.plus} Ajouter un vin</Link></div>
       </div>
       <div className="searchbar">
         <input type="search" value={f.q} placeholder="Rechercher un vin" aria-label="Rechercher dans la cave (nom, domaine, appellation, cépage, commentaire)" title="Nom, domaine, appellation, cépage ou commentaire" onChange={(e) => set({ q: e.target.value })} />

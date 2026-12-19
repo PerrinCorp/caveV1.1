@@ -1,7 +1,7 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
 import type {
   Article, AuditEntry, CaveData, CaveLine, Client, Comment, ContactRequest, InternalNote, Movement, Op, Service, Session,
-  SoireeRequest, Tasting,
+  SiteSettings, SoireeRequest, Tasting, WineRequest,
 } from '../lib/types'
 import { slugify, type ClientRow, type Remote } from './remote'
 
@@ -58,6 +58,12 @@ const toSoiree = (r: any): SoireeRequest => ({
   menu: r.menu ?? undefined, budgetVins: r.budget_vins ?? undefined, utiliserCave: r.utiliser_cave, remarques: r.remarques ?? undefined,
   statut: r.statut, referenceDevis: r.reference_devis ?? undefined, creeLe: r.created_at,
 })
+const toWineRequest = (r: any): WineRequest => ({
+  id: r.id, clientId: r.client_id, clientNom: r.clients ? `${r.clients.prenom} ${r.clients.nom}` : undefined, budget: r.budget,
+  recherche: r.recherche, commune: r.commune, delai: r.delai ?? undefined, statut: r.statut, creeLe: r.created_at,
+})
+const SETTING_KEYS: Record<keyof SiteSettings, string> = { minimumCommande: 'minimum_commande' }
+
 const toService = (r: any): Service => ({
   id: r.id, slug: r.slug, titre: r.titre, resume: r.resume, description: r.description, tarif: r.tarif, ordre: r.ordre,
   misEnAvant: r.mis_en_avant, visible: r.visible,
@@ -276,6 +282,37 @@ export const supabaseRemote: Remote = {
     if (p.statut) patch.statut = p.statut
     if (p.referenceDevis !== undefined) patch.reference_devis = p.referenceDevis
     fail((await db().from('soiree_requests').update(patch).eq('id', id)).error)
+  },
+
+  async listWineRequests(clientId) {
+    let q = db().from('wine_requests').select('*, clients(prenom, nom)').order('created_at', { ascending: false })
+    if (clientId) q = q.eq('client_id', clientId)
+    const { data, error } = await q
+    fail(error)
+    return (data ?? []).map(toWineRequest)
+  },
+  async createWineRequest(r) {
+    const { data, error } = await db().from('wine_requests').insert({
+      client_id: r.clientId, budget: r.budget, recherche: r.recherche, commune: r.commune, delai: r.delai || null,
+    }).select('id').single()
+    fail(error)
+    // Emplacement de la notification e-mail au conseiller : la fonction notify-wine-request est prête mais n'envoie rien.
+    // À brancher plus tard : déployer la fonction avec un service d'envoi, puis définir VITE_NOTIFY_WINE_REQUESTS=true.
+    if (import.meta.env.VITE_NOTIFY_WINE_REQUESTS === 'true' && data) {
+      await db().functions.invoke('notify-wine-request', { body: { id: data.id } }).catch(() => undefined)
+    }
+  },
+  async updateWineRequest(id, statut) { fail((await db().from('wine_requests').update({ statut }).eq('id', id)).error) },
+  async getSettings() {
+    const { data, error } = await db().from('site_settings').select('cle, valeur')
+    fail(error)
+    const v = (k: keyof SiteSettings) => (data ?? []).find((r) => r.cle === SETTING_KEYS[k])?.valeur ?? null
+    return { minimumCommande: v('minimumCommande') }
+  },
+  async saveSettings(patch) {
+    for (const [k, v] of Object.entries(patch) as [keyof SiteSettings, string | null][]) {
+      fail((await db().from('site_settings').upsert({ cle: SETTING_KEYS[k], valeur: v?.trim() || null })).error)
+    }
   },
 
   async sendContact(c) {

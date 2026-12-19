@@ -1,4 +1,4 @@
-import type { Article, Client, ContactRequest, InternalNote, Service, SoireeRequest, CaveData, CaveLine, Movement, Tasting, Comment } from '../lib/types'
+import type { Article, Client, ContactRequest, InternalNote, Service, SoireeRequest, CaveData, CaveLine, Movement, Tasting, Comment, WineRequest, SiteSettings } from '../lib/types'
 
 export const ADMIN_ID = 'u-admin'
 export const CLAIRE = 'c-claire'
@@ -98,6 +98,13 @@ export const seedArticles = (): Article[] => [
 export const seedSoirees = (): SoireeRequest[] => [
   { id: 'so1', clientId: CLAIRE, clientNom: 'Claire Dubois', dateSouhaitee: day(-24), invites: 8, typeSoiree: 'Dîner privé', menu: 'Gigot d\'agneau, fromages affinés', budgetVins: '300 à 400 euros', utiliserCave: true, remarques: 'Un blanc pour l\'apéritif, deux rouges.', statut: 'devis_envoye', referenceDevis: 'D-2026-014', creeLe: iso(6) },
 ]
+
+export const seedWineRequests = (): WineRequest[] => [
+  { id: 'wr1', clientId: CLAIRE, clientNom: 'Claire Dubois', budget: '200 à 300 euros', recherche: 'Six rouges de Loire ou de Bourgogne pour les fêtes, à boire dans les deux ans.', commune: 'Chaudfontaine', delai: 'Avant le 24 décembre', statut: 'en_cours', creeLe: iso(4) },
+]
+
+/** Minimum de commande : à fournir par Benjamin (null = emplacement marqué). */
+export const seedSettings = (): SiteSettings => ({ minimumCommande: null })
 
 export const seedContacts = (): ContactRequest[] => [
   { id: 'ct1', nom: 'Julie Maes', email: 'julie.maes@exemple.be', objet: 'Abonnement Ma cave', message: 'Bonjour, j\'ai environ 120 bouteilles et je ne sais plus ce que j\'ai. Pouvez-vous m\'aider ?', statut: 'nouveau', creeLe: iso(1) },

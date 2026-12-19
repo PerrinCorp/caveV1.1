@@ -1,8 +1,8 @@
-import type { Article, AuditEntry, CaveData, Client, ContactRequest, InternalNote, Op, Service, Session, SoireeRequest } from '../lib/types'
+import type { Article, AuditEntry, CaveData, Client, ContactRequest, InternalNote, Op, Service, Session, SiteSettings, SoireeRequest, WineRequest } from '../lib/types'
 import { slugify, type ClientRow, type Remote } from './remote'
 import { applyOps } from './apply'
 import { quantiteOf, today } from '../lib/wine'
-import { ADMIN_ID, CLAIRE, legalPages, seedArticles, seedCave, seedClients, seedContacts, seedNotes, seedServices, seedSoirees } from './seed'
+import { ADMIN_ID, CLAIRE, legalPages, seedArticles, seedCave, seedClients, seedContacts, seedNotes, seedServices, seedSettings, seedSoirees, seedWineRequests } from './seed'
 
 interface ServerState {
   clients: Client[]
@@ -13,6 +13,8 @@ interface ServerState {
   articles: Article[]
   soirees: SoireeRequest[]
   contacts: ContactRequest[]
+  wineRequests: WineRequest[]
+  settings: SiteSettings
 }
 
 const KEY = 'cave-demo-v2' // v2 : offres et données du feedback de décembre 2026
@@ -41,6 +43,7 @@ function load(): ServerState {
   const s: ServerState = {
     clients: seedClients(), caves: { [CLAIRE]: seedCave() }, notes: seedNotes(), audit: {},
     services: seedServices(), articles: seedArticles(), soirees: seedSoirees(), contacts: seedContacts(),
+    wineRequests: seedWineRequests(), settings: seedSettings(),
   }
   save(s)
   return s
@@ -178,6 +181,30 @@ export const demoRemote: Remote = {
     const s = load()
     const x = s.soirees.find((y) => y.id === id)
     if (x) Object.assign(x, patch)
+    save(s)
+  },
+
+  async listWineRequests(clientId) {
+    const all = load().wineRequests.slice().sort((a, b) => b.creeLe.localeCompare(a.creeLe))
+    return clientId ? all.filter((x) => x.clientId === clientId) : all
+  },
+  async createWineRequest(input) {
+    const s = load()
+    const c = s.clients.find((x) => x.id === input.clientId)
+    s.wineRequests.unshift({ ...input, id: crypto.randomUUID(), statut: 'nouvelle', creeLe: new Date().toISOString(), clientNom: c ? `${c.prenom} ${c.nom}` : undefined })
+    save(s)
+    // Notification e-mail au conseiller : à brancher (fonction notify-wine-request), rien n'est envoyé en démo.
+  },
+  async updateWineRequest(id, statut) {
+    const s = load()
+    const x = s.wineRequests.find((y) => y.id === id)
+    if (x) x.statut = statut
+    save(s)
+  },
+  async getSettings() { return { ...seedSettings(), ...load().settings } },
+  async saveSettings(patch) {
+    const s = load()
+    s.settings = { ...seedSettings(), ...s.settings, ...patch }
     save(s)
   },
 

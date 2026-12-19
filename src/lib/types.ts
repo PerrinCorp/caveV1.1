@@ -158,6 +158,24 @@ export interface SoireeRequest {
   creeLe: string
 }
 
+/** Demande d'achat de vin d'un abonné : Benjamin trouve et vend les vins, règlement hors site. */
+export interface WineRequest {
+  id: string
+  clientId: string
+  clientNom?: string
+  budget: string
+  recherche: string
+  commune: string
+  delai?: string
+  statut: 'nouvelle' | 'en_cours' | 'proposee' | 'livree' | 'annulee'
+  creeLe: string
+}
+
+/** Paramètres du site modifiables par le conseiller (table site_settings). null = à fournir. */
+export interface SiteSettings {
+  minimumCommande: string | null
+}
+
 export interface ContactRequest {
   id: string
   nom: string

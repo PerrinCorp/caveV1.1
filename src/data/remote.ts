@@ -1,5 +1,5 @@
 import type {
-  Article, AuditEntry, CaveData, Client, ContactRequest, InternalNote, Op, Service, Session, SoireeRequest,
+  Article, AuditEntry, CaveData, Client, ContactRequest, InternalNote, Op, Service, Session, SiteSettings, SoireeRequest, WineRequest,
 } from '../lib/types'
 
 export type ClientRow = Client & { bouteilles: number }
@@ -33,6 +33,13 @@ export interface Remote {
   listSoirees(clientId?: string): Promise<SoireeRequest[]>
   createSoiree(s: Omit<SoireeRequest, 'id' | 'creeLe' | 'statut'>): Promise<void>
   updateSoiree(id: string, patch: Partial<SoireeRequest>): Promise<void>
+  // Demandes d'achat de vin
+  listWineRequests(clientId?: string): Promise<WineRequest[]>
+  createWineRequest(r: Omit<WineRequest, 'id' | 'creeLe' | 'statut' | 'clientNom'>): Promise<void>
+  updateWineRequest(id: string, statut: WineRequest['statut']): Promise<void>
+  // Paramètres du site
+  getSettings(): Promise<SiteSettings>
+  saveSettings(s: Partial<SiteSettings>): Promise<void>
   // Contact
   /** piege : valeur du champ piège anti-robot, vérifiée aussi côté serveur. */
   sendContact(c: Omit<ContactRequest, 'id' | 'creeLe' | 'statut'> & { piege?: string }): Promise<void>

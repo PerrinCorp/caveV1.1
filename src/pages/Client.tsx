@@ -15,6 +15,7 @@ import { clearLocalCache } from '../data/store'
 import { resetDemo } from '../data/demo'
 import { OBJET_ACCES, contactUrl, finAcces } from '../lib/acces'
 import { CONSEIL_CARAFE } from '../content/service'
+import { DemandeVinsButton, MesDemandesVins } from '../components/WineRequests'
 
 export function Dashboard() {
   const { state, store } = useCaveCtx()
@@ -80,6 +81,7 @@ export function Dashboard() {
 
       <div className="row">
         <Link to="/ma-cave/ajouter" className="btn btn-primary btn-sm">{Icon.plus} Ajouter un vin</Link>
+        <DemandeVinsButton />
       </div>
 
       {urgents.length > 1 && (
@@ -334,6 +336,8 @@ export function Profil() {
           </>
         )}
       </div>
+
+      <MesDemandesVins />
 
       <div className="panel stack"><h2>Affichage</h2><ThemeToggle /></div>
 
