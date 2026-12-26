@@ -1,33 +1,83 @@
-import { useMemo, useState, type FormEvent } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { Empty, Field, Icon, Loading, NoteBadge, NoteLegend, Sheet, StatusBadge, colorCss, Frise } from '../components/ui'
-import { OpenSheet, TastingSheet } from '../components/Sheets'
+import { useMemo, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { BoutonOuvrir, Empty, Frise, Icon, Loading, NoteBadge, NoteLegend, StatusBadge, WineVisual, colorCss } from '../components/ui'
+import { TastingSheet, type DegustationANoter } from '../components/Sheets'
 import { ThemeToggle } from '../lib/theme'
 import { useAuth } from '../lib/auth'
 import { useCaveCtx } from '../lib/cavectx'
 import { useAsync } from '../lib/hooks'
 import { useToast } from '../lib/toast'
-import type { Tasting } from '../lib/types'
-import { COULEURS, STATUTS, couleurLabel, fmtDate, fmtEuro, fmtMillesime, fmtNote, mvtLabel, profil, rows, today, type Row } from '../lib/wine'
+import { useOuvrir } from '../lib/ouvrir'
+import { COULEURS, STATUTS, couleurLabel, fmtDate, fmtEuro, fmtMillesime, mvtLabel, profil, rows, type Row } from '../lib/wine'
 import { remote, isDemo } from '../data'
-import { Photo } from '../lib/photos'
 import { clearLocalCache } from '../data/store'
 import { resetDemo } from '../data/demo'
 import { OBJET_ACCES, contactUrl, finAcces } from '../lib/acces'
+import { offre } from '../content/offres'
 import { CONSEIL_CARAFE } from '../content/service'
 import { DemandeVinsButton, MesDemandesVins } from '../components/WineRequests'
 
+/** Sélection de l'aperçu : favoris d'abord, en alternant les couleurs et les bulles pour montrer la variété de la cave. */
+function selectionApercu(stock: Row[], max = 6): Row[] {
+  const groupes = new Map<string, Row[]>()
+  const tri = [...stock].sort((a, b) => Number(b.line.favori) - Number(a.line.favori) || a.line.cuvee.localeCompare(b.line.cuvee, 'fr'))
+  for (const r of tri) {
+    const k = r.line.type === 'effervescent' ? 'bulles' : r.line.couleur
+    groupes.set(k, [...(groupes.get(k) ?? []), r])
+  }
+  const out: Row[] = []
+  while (out.length < Math.min(max, stock.length)) for (const g of groupes.values()) { const r = g.shift(); if (r && out.length < max) out.push(r) }
+  return out
+}
+
+/** Aperçu de la cave, en tête de l'accueil client. */
+function Apercu({ prenom, abonnement, stock, bottles }: { prenom?: string; abonnement?: string; stock: Row[]; bottles: number }) {
+  const h = new Date().getHours()
+  const vins = useMemo(() => selectionApercu(stock), [stock])
+  return (
+    <section className="apercu" aria-labelledby="dash-title">
+      <div className="apercu-tete">
+        <div>
+          <h1 id="dash-title">{h >= 18 || h < 5 ? 'Bonsoir' : 'Bonjour'} {prenom}</h1>
+          {abonnement && <p className="apercu-abo small">Abonnement {abonnement}</p>}
+        </div>
+        {bottles > 0 && <p className="apercu-total"><b className="num">{bottles}</b><span>bouteille{bottles > 1 ? 's' : ''} en cave</span></p>}
+      </div>
+      {vins.length > 0 ? (
+        <>
+          <ul className="apercu-vins" role="list">
+            {vins.map(({ line: l, qty }) => (
+              <li key={l.id}>
+                <Link to={`/ma-cave/vin/${l.id}`} title={`${l.cuvee}, ${l.domaine}`} aria-label={`${l.cuvee}, ${fmtMillesime(l.millesime)}, ${qty} bouteille${qty > 1 ? 's' : ''}`}>
+                  <WineVisual line={l} sizes="(min-width: 900px) 180px, 88px" />
+                  <span className="apercu-nom">{l.cuvee}</span>
+                  <span className="apercu-infos num"><b>{fmtMillesime(l.millesime)}</b><span>{qty} bouteille{qty > 1 ? 's' : ''}</span></span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <Link to="/ma-cave/catalogue" className="btn btn-light">Voir toute ma cave</Link>
+        </>
+      ) : (
+        <div className="apercu-vide">
+          <p>Votre cave est vide pour le moment. Ajoutez une première bouteille : elle apparaîtra ici.</p>
+          <Link to="/ma-cave/ajouter" className="btn btn-light">Ajouter votre premier vin</Link>
+        </div>
+      )}
+    </section>
+  )
+}
+
 export function Dashboard() {
-  const { state, store } = useCaveCtx()
+  const { state } = useCaveCtx()
   const { session } = useAuth()
-  const [opening, setOpening] = useState<Row | null>(null)
-  const soirees = useAsync(() => remote.listSoirees(session!.clientId!), [session?.clientId])
+  const { ouvrir, enCours } = useOuvrir()
   const fiche = useAsync(() => remote.getClient(session!.clientId!), [session?.clientId])
   const fin = finAcces(fiche.data?.finAcces)
   const all = useMemo(() => rows(state.data), [state.data])
   const A = new Date().getFullYear()
-  const monthStart = new Date(); monthStart.setDate(1)
-  const stock = all.filter((r) => r.qty > 0)
+  const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0)
+  const stock = useMemo(() => all.filter((r) => r.qty > 0), [all])
   const bottles = stock.reduce((s, r) => s + r.qty, 0)
   const bues = state.data.movements.filter((m) => m.type === 'Consommation' && !m.supprimeLe && new Date(m.date) >= monthStart).reduce((s, m) => s + Math.abs(m.qty), 0)
   const priced = stock.filter((r) => r.line.prix != null)
@@ -36,41 +86,12 @@ export function Dashboard() {
   const urgents = stock.filter((r) => ['urgence', 'rapidement', 'apogee'].includes(r.st)).sort((a, b) => STATUTS[a.st].rank - STATUTS[b.st].rank || (a.line.fin ?? 9999) - (b.line.fin ?? 9999)).slice(0, 5)
   const alertes = stock.filter((r) => r.line.fin != null && r.line.fin <= A)
   const recents = [...state.data.movements].filter((m) => !m.supprimeLe).sort((a, b) => b.creeLe.localeCompare(a.creeLe)).slice(0, 6)
-  const next = (soirees.data ?? []).find((s) => s.statut === 'nouvelle' || s.statut === 'devis_envoye' || s.statut === 'confirmee')
 
   const tonight = urgents[0]
   if (state.loading && !all.length) return <Loading />
   return (
     <div className="stack-lg">
-      <section className="dash-hero on-photo" aria-labelledby="dash-title">
-        <div className="ph"><Photo k="cave-bouteilles" priority sizes="(min-width: 900px) 70vw, 100vw" /></div>
-        <div className="dash-hero-inner">
-          <div className="stack">
-            <h1 id="dash-title">{new Date().getHours() >= 18 || new Date().getHours() < 5 ? 'Bonsoir' : 'Bonjour'} {session?.prenom}</h1>
-            <p className="muted" style={{ margin: 0 }}>{bottles} bouteille{bottles > 1 ? 's' : ''} en cave{urgents.length ? `, dont ${urgents.length} à ouvrir bientôt` : ''}.</p>
-          </div>
-          {tonight ? (
-            <div className="glass glass-card">
-              <span className="tonight-label">Ce soir, ouvrez</span>
-              <div className="row-between" style={{ alignItems: 'start' }}>
-                <div style={{ minWidth: 0 }}>
-                  <Link to={`/ma-cave/vin/${tonight.line.id}`} className="display" style={{ fontSize: 22, textDecoration: 'none' }}>{tonight.line.cuvee}</Link>
-                  <div className="small muted">{tonight.line.domaine} · {fmtMillesime(tonight.line.millesime)} · {tonight.qty} en stock</div>
-                </div>
-                <StatusBadge st={tonight.st} />
-              </div>
-              <Frise line={tonight.line} />
-              {tonight.line.carafer && <p className="tonight-tip">{CONSEIL_CARAFE}</p>}
-              <div><button className="btn btn-light btn-sm" onClick={() => setOpening(tonight)}>J'ouvre cette bouteille</button></div>
-            </div>
-          ) : (
-            <div className="glass glass-card">
-              <span className="tonight-label">Ce soir</span>
-              <p style={{ margin: 0 }}>Aucun vin ne presse. Renseignez la période idéale de vos vins pour recevoir des conseils.</p>
-            </div>
-          )}
-        </div>
-      </section>
+      <Apercu prenom={session?.prenom} abonnement={offre(fiche.data?.abonnement)?.nom} stock={stock} bottles={bottles} />
 
       {fin?.bientot && (
         <div className="panel row-between" role="note">
@@ -83,6 +104,29 @@ export function Dashboard() {
         <Link to="/ma-cave/ajouter" className="btn btn-primary btn-sm">{Icon.plus} Ajouter un vin</Link>
         <DemandeVinsButton />
       </div>
+
+      {stock.length > 0 && (
+        <section className="ce-soir" aria-labelledby="ce-soir">
+          <h2 id="ce-soir">{tonight ? 'Ce soir, ouvrez' : 'Ce soir'}</h2>
+          {tonight ? (
+            <div className="ce-soir-carte">
+              <WineVisual line={tonight.line} sizes="(min-width: 900px) 360px, 100vw" />
+              <div className="stack">
+                <div className="row-between" style={{ alignItems: 'start' }}>
+                  <div style={{ minWidth: 0 }}>
+                    <Link to={`/ma-cave/vin/${tonight.line.id}`} className="ce-soir-nom">{tonight.line.cuvee}</Link>
+                    <div className="small muted">{tonight.line.domaine} · {fmtMillesime(tonight.line.millesime)} · {tonight.qty} en stock</div>
+                  </div>
+                  <StatusBadge st={tonight.st} />
+                </div>
+                <Frise line={tonight.line} />
+                {tonight.line.carafer && <p className="small" style={{ margin: '16px 0 0' }}>{CONSEIL_CARAFE}</p>}
+                <div><BoutonOuvrir row={tonight} onOpen={ouvrir} busy={enCours.has(tonight.line.id)} className="btn btn-primary">J'ouvre cette bouteille</BoutonOuvrir></div>
+              </div>
+            </div>
+          ) : <p className="muted" style={{ margin: 0 }}>Aucun vin ne presse. Renseignez la période idéale de vos vins pour recevoir des conseils.</p>}
+        </section>
+      )}
 
       {urgents.length > 1 && (
         <section className="stack">
@@ -97,7 +141,7 @@ export function Dashboard() {
                 </div>
                 <div className="wine-row-side">
                   <StatusBadge st={r.st} />
-                  <button className="btn btn-line btn-sm" onClick={() => setOpening(r)} aria-label={`J'ouvre une bouteille de ${r.line.cuvee}`}>J'ouvre</button>
+                  <BoutonOuvrir row={r} onOpen={ouvrir} busy={enCours.has(r.line.id)} className="btn btn-line btn-sm" />
                 </div>
               </div>
             ))}
@@ -105,10 +149,10 @@ export function Dashboard() {
         </section>
       )}
 
-      <div className="kpis compact">
-        <div className="kpi"><b className="num">{bottles}</b><span>bouteilles</span></div>
-        <div className="kpi"><b className="num">{stock.length}</b><span>références</span></div>
-        <div className="kpi"><b className="num">{bues}</b><span>bues ce mois-ci</span></div>
+      <div className="kpis compact bande">
+        <div className="kpi"><b className="num">{bottles}</b><span>bouteille{bottles > 1 ? 's' : ''}</span></div>
+        <div className="kpi"><b className="num">{stock.length}</b><span>référence{stock.length > 1 ? 's' : ''}</span></div>
+        <div className="kpi"><b className="num">{bues}</b><span>{bues > 1 ? 'ouvertes' : 'ouverte'} ce mois-ci</span></div>
         <div className="kpi"><b className="num">{priced.length ? fmtEuro(valeur) : 'Non calculée'}</b><span>valeur estimée{priced.length && priced.length < stock.length ? `, sans ${stock.length - priced.length} vin${stock.length - priced.length > 1 ? 's' : ''} au prix inconnu` : ''}</span></div>
       </div>
 
@@ -146,22 +190,9 @@ export function Dashboard() {
         </div>
       </section>
 
-      <section className="stack">
-        <h2>Mes soirées</h2>
-        {next ? (
-          <div className="panel row-between">
-            <div><b>{next.typeSoiree ?? 'Soirée'}</b><div className="small muted">{next.dateSouhaitee ? fmtDate(next.dateSouhaitee) : 'Date à fixer'} · {next.invites ?? '?'} invités</div></div>
-            <span className="badge" style={{ ['--c' as string]: 'var(--st-garde)' }}>{STATUT_SOIREE[next.statut]}</span>
-          </div>
-        ) : <p className="muted small">Aucune soirée en cours. <Link to="/ma-cave/soirees?nouvelle=1">Demander une soirée</Link></p>}
-      </section>
-
-      {opening && <OpenSheet store={store} line={opening.line} stock={opening.qty} onClose={() => setOpening(null)} />}
     </div>
   )
 }
-
-export const STATUT_SOIREE: Record<string, string> = { nouvelle: 'Nouvelle', devis_envoye: 'Devis envoyé', confirmee: 'Confirmée', realisee: 'Réalisée', annulee: 'Annulée' }
 
 export function Journal() {
   const { state, store } = useCaveCtx()
@@ -169,13 +200,16 @@ export function Journal() {
   const [type, setType] = useState('')
   const [periode, setPeriode] = useState('')
   const [color, setColor] = useState('')
-  const [editT, setEditT] = useState<Tasting | null>(null)
+  const [editT, setEditT] = useState<DegustationANoter | null>(null)
   const since = periode ? new Date(Date.now() - Number(periode) * 86400000) : null
   const d = state.data
   const name = (id: string) => d.lines.find((l) => l.id === id)
 
   const moves = d.movements.filter((m) => !m.supprimeLe && (!type || m.type === type) && (!since || new Date(m.date) >= since)).sort((a, b) => b.date.localeCompare(a.date) || b.creeLe.localeCompare(a.creeLe))
-  const tasts = d.tastings.map((t) => ({ t, m: d.movements.find((x) => x.id === t.movementId), l: name(t.lineId) })).filter((x) => x.m && x.l && (!since || new Date(x.m.date) >= since) && (!color || x.l.couleur === color)).sort((a, b) => b.m!.date.localeCompare(a.m!.date))
+  // Chaque bouteille ouverte apparaît, notée ou non (« J'ouvre » ne demande pas de note).
+  const ouvertes = d.movements.filter((m) => m.type === 'Consommation' && !m.supprimeLe && !d.tastings.some((t) => t.movementId === m.id))
+  const degustations: (DegustationANoter & { note?: number; commentaire?: string; auteur?: string })[] = [...d.tastings, ...ouvertes.map((m) => ({ movementId: m.id, lineId: m.lineId }))]
+  const tasts = degustations.map((t) => ({ t, m: d.movements.find((x) => x.id === t.movementId), l: name(t.lineId) })).filter((x) => x.m && x.l && (!since || new Date(x.m.date) >= since) && (!color || x.l.couleur === color)).sort((a, b) => b.m!.date.localeCompare(a.m!.date))
   const types = [...new Set(d.movements.map((m) => m.type))]
 
   return (
@@ -207,7 +241,7 @@ export function Journal() {
         <NoteLegend />
         <div className="list small">
           {tasts.map(({ t, m, l }) => (
-            <div key={t.id} className="row-between" style={{ alignItems: 'start' }}>
+            <div key={t.movementId} className="row-between" style={{ alignItems: 'start' }}>
               <div>
                 <span className="dot" style={{ background: colorCss(l!.couleur), marginRight: 6 }} /><Link to={`/ma-cave/vin/${l!.id}`}>{l!.cuvee}</Link>
                 <div className="muted xs">{fmtDate(m!.date)} · {Math.abs(m!.qty)} bouteille{Math.abs(m!.qty) > 1 ? 's' : ''} · {couleurLabel(l!.couleur)}</div>
@@ -215,7 +249,7 @@ export function Journal() {
               </div>
               <div className="row" style={{ gap: 'var(--s2)', flexWrap: 'nowrap' }}>
                 <NoteBadge note={t.note} />
-                {(t.auteur === store.session.id || store.session.role === 'admin') && (
+                {(!t.auteur || t.auteur === store.session.id || store.session.role === 'admin') && (
                   <button className="btn btn-quiet btn-icon" onClick={() => setEditT(t)} title={t.note == null ? 'Noter' : 'Modifier'}
                     aria-label={`${t.note == null ? 'Noter' : 'Modifier'} la dégustation de ${l!.cuvee} du ${fmtDate(m!.date)}`}>{Icon.edit}</button>
                 )}
@@ -230,76 +264,13 @@ export function Journal() {
   )
 }
 
-export function Soirees() {
-  const { session } = useAuth()
-  const [sp, setSp] = useSearchParams()
-  const toast = useToast()
-  const { data, loading, reload } = useAsync(() => remote.listSoirees(session!.clientId!), [session?.clientId])
-  const [busy, setBusy] = useState(false)
-  const show = sp.get('nouvelle') === '1'
-
-  const submit = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    const f = new FormData(e.currentTarget)
-    setBusy(true)
-    try {
-      await remote.createSoiree({
-        clientId: session!.clientId!, dateSouhaitee: String(f.get('date') || '') || undefined, invites: Number(f.get('invites')) || undefined,
-        typeSoiree: String(f.get('type')), menu: String(f.get('menu') || '') || undefined, budgetVins: String(f.get('budget') || '') || undefined,
-        utiliserCave: f.get('cave') === 'on', remarques: String(f.get('remarques') || '') || undefined,
-      })
-      toast('Demande envoyée. Vous recevez un accusé de réception par e-mail.')
-      setSp({}); reload()
-    } catch (x) { toast((x as Error).message, { error: true }) } finally { setBusy(false) }
-  }
-
-  return (
-    <div className="stack">
-      <div className="row-between"><h1 style={{ margin: 0 }}>Mes soirées</h1><button className="btn btn-primary btn-sm" onClick={() => setSp({ nouvelle: '1' })}>Demander une soirée</button></div>
-      {loading ? <Loading /> : (data ?? []).length === 0 ? (
-        <Empty title="Aucune demande de soirée" action={<button className="btn btn-primary" onClick={() => setSp({ nouvelle: '1' })}>Demander une soirée</button>}>Un dîner, un anniversaire, une réception : je compose les accords avec votre menu.</Empty>
-      ) : (
-        <div className="stack">
-          {data!.map((s) => (
-            <div key={s.id} className="panel stack">
-              <div className="row-between"><b>{s.typeSoiree ?? 'Soirée'}</b><span className="badge" style={{ ['--c' as string]: s.statut === 'annulee' ? 'var(--st-nr)' : 'var(--st-garde)' }}>{STATUT_SOIREE[s.statut]}</span></div>
-              <div className="small muted">{s.dateSouhaitee ? fmtDate(s.dateSouhaitee) : 'Date à fixer'} · {s.invites ?? '?'} invités{s.referenceDevis ? ` · devis ${s.referenceDevis}` : ''}</div>
-              {s.menu && <div className="small">Menu : {s.menu}</div>}
-              {(s.statut === 'nouvelle' || s.statut === 'devis_envoye') && (
-                <div><button className="btn btn-line btn-sm" onClick={async () => { await remote.updateSoiree(s.id, { statut: 'annulee' }); toast('Demande annulée.'); reload() }}>Annuler la demande</button></div>
-              )}
-              {s.statut === 'confirmee' && <p className="xs muted" style={{ margin: 0 }}>Une soirée confirmée s'annule en contactant directement votre conseiller.</p>}
-            </div>
-          ))}
-        </div>
-      )}
-      {show && (
-        <Sheet title="Demander une soirée" onClose={() => setSp({})}>
-          <form className="form-grid" onSubmit={submit}>
-            <p className="small muted" style={{ margin: 0 }}>Vos coordonnées sont reprises de votre compte : {session?.prenom} {session?.nom}, {session?.email}.</p>
-            <div className="form-grid two">
-              <Field label="Date souhaitée"><input name="date" type="date" min={today()} /></Field>
-              <Field label="Nombre d'invités"><input name="invites" type="number" min={1} inputMode="numeric" /></Field>
-            </div>
-            <Field label="Type de soirée"><select name="type">{['Dîner privé', 'Anniversaire ou fête', 'Réception', 'Autre'].map((t) => <option key={t}>{t}</option>)}</select></Field>
-            <Field label="Menu prévu ou type de cuisine"><input name="menu" type="text" /></Field>
-            <Field label="Budget indicatif pour les vins"><input name="budget" type="text" placeholder="Par exemple : 300 à 400 euros" /></Field>
-            <label className="check"><input name="cave" type="checkbox" /> Je souhaite utiliser des vins de ma cave</label>
-            <Field label="Remarques"><textarea name="remarques" /></Field>
-            <label className="check"><input type="checkbox" required /> J'accepte que ces informations servent à traiter ma demande. Aucun paiement en ligne : la prestation est réglée sur devis.</label>
-            <button className="btn btn-primary" disabled={busy}>{busy ? 'Envoi en cours' : 'Envoyer la demande'}</button>
-          </form>
-        </Sheet>
-      )}
-    </div>
-  )
-}
-
 export function Profil() {
   const { session, signOut } = useAuth()
   const { state } = useCaveCtx()
   const nav = useNavigate()
   const toast = useToast()
+  const fiche = useAsync(() => remote.getClient(session!.clientId!), [session?.clientId])
+  const abonnement = offre(fiche.data?.abonnement)
   const p = useMemo(() => profil(state.data), [state.data])
   const total = Object.values(p.byColor).reduce((s, n) => s + n, 0)
 
@@ -313,6 +284,7 @@ export function Profil() {
       <h1>Mon profil</h1>
       <div className="panel stack">
         <div><b>{session?.prenom} {session?.nom}</b><div className="small muted">{session?.email}</div></div>
+        {abonnement && <div className="small">Abonnement <b>{abonnement.nom}</b></div>}
       </div>
 
       <div className="panel stack">

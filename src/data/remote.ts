@@ -29,9 +29,8 @@ export interface Remote {
   listArticles(includeDrafts?: boolean): Promise<Article[]>
   saveArticle(a: Partial<Article> & { titre: string }): Promise<void>
   getPage(slug: string): Promise<{ titre: string; contenu: string } | null>
-  // Soirées
+  // Soirées : anciennes demandes, consultées par le conseiller uniquement
   listSoirees(clientId?: string): Promise<SoireeRequest[]>
-  createSoiree(s: Omit<SoireeRequest, 'id' | 'creeLe' | 'statut'>): Promise<void>
   updateSoiree(id: string, patch: Partial<SoireeRequest>): Promise<void>
   // Demandes d'achat de vin
   listWineRequests(clientId?: string): Promise<WineRequest[]>

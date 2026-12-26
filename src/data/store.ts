@@ -39,7 +39,8 @@ export class CaveStore {
   private listeners = new Set<Listener>()
   private raw: CaveData = empty()
   private outbox: Op[] = []
-  private flushing = false
+  private running: Promise<void> | null = null
+  private again = false
   private snap: CaveState = { data: empty(), loading: true, offline: !navigator.onLine, pending: 0, lastSync: null, error: null }
   private started = false
 
@@ -85,8 +86,18 @@ export class CaveStore {
   private onOnline = () => { this.set({ offline: false }); void this.sync() }
   private onOffline = () => this.set({ offline: true })
 
-  /** PWA-06 : envoi des modifications en attente, puis rechargement depuis le serveur (source de vérité). */
-  async sync() {
+  /**
+   * PWA-06 : envoi des modifications en attente, puis rechargement depuis le serveur (source de vérité).
+   * Une seule synchronisation à la fois : une demande reçue pendant ce temps relance un tour, et toutes attendent la fin.
+   */
+  sync(): Promise<void> {
+    this.again = true
+    this.running ??= (async () => {
+      try { while (this.again) { this.again = false; await this.syncOnce() } } finally { this.running = null }
+    })()
+    return this.running
+  }
+  private async syncOnce() {
     if (!navigator.onLine) { this.set({ offline: true }); return }
     try {
       await this.flush()
@@ -101,17 +112,12 @@ export class CaveStore {
   }
 
   private async flush() {
-    if (this.flushing || !this.outbox.length) return
-    this.flushing = true
-    try {
-      const batch = [...this.outbox]
-      await remote.push(this.clientId, batch, this.session)
-      this.outbox = this.outbox.filter((o) => !batch.some((b) => b.id === o.id))
-      this.publish()
-      await this.persist()
-    } finally {
-      this.flushing = false
-    }
+    if (!this.outbox.length) return
+    const batch = [...this.outbox]
+    await remote.push(this.clientId, batch, this.session)
+    this.outbox = this.outbox.filter((o) => !batch.some((b) => b.id === o.id))
+    this.publish()
+    await this.persist()
   }
 
   private dispatch(op: Op) {
@@ -177,12 +183,25 @@ export class CaveStore {
     return movement
   }
 
-  /** "J'ouvre une bouteille" : un geste, avec note et commentaire facultatifs. */
-  openBottle(lineId: string, qty = 1, date?: string, tasting?: Partial<Pick<Tasting, 'note' | 'commentaire' | 'plat' | 'occasion' | 'ressenti'>>) {
-    const mv = this.addMovement(lineId, { sens: 'sortie', type: 'Consommation', qty, date })
-    let t: Tasting | undefined
-    if (tasting && Object.values(tasting).some((v) => v != null && v !== '')) t = this.saveTasting({ movementId: mv.id, lineId, ...tasting })
-    return { movementId: mv.id, tastingId: t?.id }
+  /**
+   * « J'ouvre » : retire une bouteille tout de suite, puis attend l'enregistrement.
+   * Refus du serveur : la bouteille est remise en stock et l'erreur est transmise. Hors ligne : la sortie reste en attente d'envoi.
+   */
+  openOne(lineId: string): { movementId: string; saved: Promise<void> } {
+    if (this.qty(lineId) <= 0) throw new Error('Il n\'y a plus de bouteille en stock pour ce vin.')
+    const { id } = this.addMovement(lineId, { sens: 'sortie', type: 'Consommation', qty: 1 })
+    const concerne = (o: Op) => o.kind === 'movement.add' && o.movement.id === id
+    const saved = (async () => {
+      if (!navigator.onLine) return
+      await this.sync()
+      if (!navigator.onLine || !this.outbox.some(concerne)) return
+      this.outbox = this.outbox.filter((o) => !concerne(o))
+      this.raw = { ...this.raw, movements: this.raw.movements.filter((m) => m.id !== id) }
+      this.publish()
+      await this.persist()
+      throw new Error('L\'ouverture n\'a pas pu être enregistrée. La bouteille est remise en stock.')
+    })()
+    return { movementId: id, saved }
   }
 
   saveTasting(t: Partial<Tasting> & { movementId: string; lineId: string }): Tasting {

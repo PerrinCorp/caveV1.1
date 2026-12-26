@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { categorieCorrigee } from '../content/articles'
 import type {
   Article, AuditEntry, CaveData, CaveLine, Client, Comment, ContactRequest, InternalNote, Movement, Op, Service, Session,
   SiteSettings, SoireeRequest, Tasting, WineRequest,
@@ -69,7 +70,7 @@ const toService = (r: any): Service => ({
   misEnAvant: r.mis_en_avant, visible: r.visible,
 })
 const toArticle = (r: any): Article => ({
-  id: r.id, slug: r.slug, titre: r.titre, extrait: r.extrait, contenu: r.contenu, categorie: r.categorie, statut: r.statut, publieLe: r.publie_le ?? undefined,
+  id: r.id, slug: r.slug, titre: r.titre, extrait: r.extrait, contenu: r.contenu, categorie: categorieCorrigee(r.categorie), statut: r.statut, publieLe: r.publie_le ?? undefined,
 })
 
 async function sessionFrom(userId: string, email: string): Promise<Session> {
@@ -270,12 +271,6 @@ export const supabaseRemote: Remote = {
     const { data, error } = await q
     fail(error)
     return (data ?? []).map(toSoiree)
-  },
-  async createSoiree(s) {
-    fail((await db().from('soiree_requests').insert({
-      client_id: s.clientId, date_souhaitee: s.dateSouhaitee || null, invites: s.invites ?? null, type_soiree: s.typeSoiree ?? null,
-      menu: s.menu ?? null, budget_vins: s.budgetVins ?? null, utiliser_cave: s.utiliserCave, remarques: s.remarques ?? null,
-    })).error)
   },
   async updateSoiree(id, p) {
     const patch: Record<string, unknown> = {}

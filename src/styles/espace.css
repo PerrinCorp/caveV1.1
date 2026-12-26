@@ -1,0 +1,136 @@
+/* ═════════ Espace client « Ma cave » ═════════
+   Tout est limité à [data-espace='client'] (posé par ClientLayout) : ni le site public, ni le dashboard du conseiller
+   ne sont concernés. Les couleurs se changent ici, dans les variables. */
+[data-espace='client'] {
+  --bordeaux: #6E1428;
+  --bordeaux-profond: #3D0A17;
+  --bordeaux-clair: #F3E1E4;
+  --blanc-chaud: #FDFAF8;
+  --noir-chaud: #171213;
+  --sur-bordeaux: #FFFFFF;
+  --sur-bordeaux-2: #E6CDD2;
+}
+:root[data-espace='client'] {
+  color-scheme: light;
+  --bg: var(--blanc-chaud); --surface: #FFFFFF; --surface-2: var(--bordeaux-clair);
+  --text: var(--noir-chaud); --text-2: #65555A; --border: #E3D3D5;
+  --primary: var(--bordeaux); --primary-hover: #550E1E; --on-primary: #FFFFFF;
+  --focus: #1F5FBF;
+  --ardoise: var(--noir-chaud);
+  /* Erreur : orangé, distinct du bordeaux de la marque, toujours avec une icône et un texte. */
+  --danger: #B23A00; --danger-fond: #FFF0E6;
+  --st-urgence: #B23A00; --st-rapidement: #855200; --st-apogee: #6B3FA0; --st-pret: #236A32; --st-garde: #2C5F9E; --st-nr: #65555A; --st-epuisee: #65555A;
+  --vin-rouge: #7A1F2E;
+}
+[data-espace='client'][data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #171213; --surface: #231A1C; --surface-2: #3A262B; --text: #F7EFEE; --text-2: #C4B0B3; --border: #49353A;
+  --primary: #E9A9B6; --primary-hover: #F3C3CC; --on-primary: #2B0710; --focus: #7DB1FF;
+  --ardoise: #3A262B; --danger: #FFA46B; --danger-fond: #3B2213;
+  --st-urgence: #FFA46B; --st-rapidement: #EFC05A; --st-apogee: #C9B0F0; --st-pret: #8FDA9E; --st-garde: #9CC2F5; --st-nr: #C4B0B3; --st-epuisee: #C4B0B3;
+  --vin-rouge: #B24457;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-espace='client']:not([data-theme='light']) {
+    color-scheme: dark;
+    --bg: #171213; --surface: #231A1C; --surface-2: #3A262B; --text: #F7EFEE; --text-2: #C4B0B3; --border: #49353A;
+    --primary: #E9A9B6; --primary-hover: #F3C3CC; --on-primary: #2B0710; --focus: #7DB1FF;
+    --ardoise: #3A262B; --danger: #FFA46B; --danger-fond: #3B2213;
+    --st-urgence: #FFA46B; --st-rapidement: #EFC05A; --st-apogee: #C9B0F0; --st-pret: #8FDA9E; --st-garde: #9CC2F5; --st-nr: #C4B0B3; --st-epuisee: #C4B0B3;
+    --vin-rouge: #B24457;
+  }
+}
+
+[data-espace='client'] {
+  h1, h2 { color: var(--primary); }
+  h1 { font-size: clamp(2rem, 4vw, 2.75rem); }
+  .panel, .kpi { border-width: 1px; border-radius: var(--r-lg); }
+  .panel { padding: var(--s6); }
+  .btn-light { background: #FFFFFF; color: var(--bordeaux); }
+  .btn-light:hover:not(:disabled) { background: var(--bordeaux-clair); }
+  .chip[aria-pressed='true'], .chip.on { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+
+  /* Messages d'erreur : icône et texte */
+  [role='alert'] { display: flex; gap: var(--s2); align-items: flex-start; padding: 10px var(--s3); background: var(--danger-fond); border-radius: var(--r-md); }
+  [role='alert']::before, .toast.err::before {
+    content: ''; flex: none; width: 1.25em; height: 1.25em; background: currentColor;
+    --i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l10 18H2zM12 10v5M12 18v.01'/%3E%3C/svg%3E");
+    -webkit-mask: var(--i) center / contain no-repeat; mask: var(--i) center / contain no-repeat;
+  }
+  .toast.err { background: var(--danger-fond); color: var(--danger); border: 1.5px solid var(--danger); }
+
+  /* Navigation : grand aplat bordeaux profond, onglet actif en bordeaux */
+  .tabbar { background: var(--bordeaux-profond); border-color: var(--bordeaux-profond); }
+  .tabbar a { color: var(--sur-bordeaux-2); }
+  .tabbar a:hover { color: var(--sur-bordeaux); }
+  .tabbar a[aria-current='page'] { color: var(--bordeaux-profond); background: var(--bordeaux-clair); }
+  .tabbar :focus-visible { outline-color: #FFFFFF; outline-offset: -4px; }
+
+  /* Bandeau sombre : chiffres de la cave */
+  .bande { background: var(--bordeaux-profond); border-radius: var(--r-lg); padding: var(--s4); gap: 0; }
+  .bande .kpi { background: transparent; border: 0; border-radius: 0; }
+  .bande .kpi b { color: var(--sur-bordeaux); font-size: 1.625rem; overflow-wrap: anywhere; }
+  .bande .kpi span { color: var(--sur-bordeaux-2); }
+
+  /* Cartes de vin */
+  .cave-grid { gap: var(--s4) var(--s3); }
+  .wine { border-width: 1px; border-radius: var(--r-lg); transition: border-color .15s; }
+  .wine:hover { border-color: var(--primary); }
+  .wine-top { border-bottom: 5px solid var(--c); }
+  .wine-type { position: absolute; left: 8px; bottom: 8px; display: inline-flex; align-items: center; gap: 6px; padding: 4px 8px; border-radius: 6px; background: var(--surface); color: var(--text); font: 700 .75rem/1 var(--font-body); }
+  .wine-by { top: 8px; border: 0; font-size: .75rem; }
+  .wine-qty { background: var(--bordeaux-profond); color: #FFFFFF; }
+  .wine-sub b { font-size: var(--t-sm); }
+  .wine-open:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+  .wine-open:hover:not(:disabled) { background: var(--primary); color: var(--on-primary); }
+  .wine-hero, .wine-hero .ph { background: var(--bordeaux-profond); }
+  .wine-hero h1, .on-photo h1 { color: #FFFFFF; }
+
+  .serve-aside { background: var(--surface); }
+  .serve-vin { background: var(--surface-2); border-color: transparent; }
+  .serve-vin .muted { color: var(--text); }
+}
+@media (min-width: 900px) {
+  [data-espace='client'] .tabbar { border-right: 0; }
+  [data-espace='client'] .tabbar .app-brand { color: #FFFFFF; background: transparent; font-size: 1.5rem; padding-bottom: var(--s6); justify-content: start; }
+  [data-espace='client'] .tabbar .app-brand small { color: var(--sur-bordeaux-2); }
+}
+
+/* Aperçu de la cave, en tête de l'accueil */
+.apercu { background: var(--bordeaux-profond); color: var(--sur-bordeaux); border-radius: var(--r-lg); padding: var(--s6) var(--s4); display: grid; gap: var(--s6); justify-items: start; }
+.apercu > * { width: 100%; }
+.apercu > .btn { width: auto; }
+.apercu :focus-visible { outline-color: #FFFFFF; }
+.apercu-tete { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: var(--s4); }
+.apercu h1 { color: #FFFFFF; margin: 0; font-size: clamp(2.25rem, 5vw, 3.5rem); }
+.apercu-abo { margin: var(--s2) 0 0; color: var(--sur-bordeaux-2); }
+.apercu-total { margin: 0; display: flex; align-items: baseline; gap: var(--s2); }
+.apercu-total b { font-size: clamp(2.5rem, 6vw, 4rem); line-height: .9; letter-spacing: -.03em; }
+.apercu-total span { color: var(--sur-bordeaux-2); }
+.apercu-vide p { margin-bottom: var(--s4); }
+.apercu-vins { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
+.apercu-vins a { display: grid; grid-template-columns: 72px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: var(--s3); align-content: center; align-items: center; min-height: 72px; padding-right: var(--s3); border-radius: var(--r-md); overflow: hidden; background: var(--bordeaux); color: #FFFFFF; text-decoration: none; transition: background .15s; }
+.apercu-vins a:hover { background: #852038; }
+.apercu-vins .wine-visual { grid-row: 1 / 3; height: 100%; min-height: 72px; aspect-ratio: auto; }
+.apercu-nom { font: 600 1.125rem/1.35rem var(--font-display); align-self: end; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.apercu-infos { display: flex; justify-content: space-between; gap: var(--s2); align-self: start; font-size: var(--t-sm); color: #F3E1E4; }
+@media (min-width: 620px) {
+  .apercu { padding: var(--s8); }
+  .apercu-vins { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); }
+  .apercu-vins a { display: flex; flex-direction: column; align-items: stretch; gap: 0; padding: 0; height: 100%; }
+  .apercu-vins .wine-visual { height: auto; aspect-ratio: 4 / 3; }
+  .apercu-nom { align-self: stretch; padding: var(--s3) var(--s3) 0; white-space: normal; height: calc(2.7rem + var(--s3)); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+  .apercu-infos { align-self: stretch; flex-direction: column; gap: 0; padding: var(--s1) var(--s3) var(--s3); }
+}
+@media (min-width: 1100px) { .apercu-vins { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+
+/* « Ce soir, ouvrez » : le vin en grand, sur fond clair */
+.ce-soir { display: grid; gap: var(--s4); }
+.ce-soir h2 { margin: 0; }
+.ce-soir-carte { display: grid; background: var(--surface-2); border-radius: var(--r-lg); overflow: hidden; }
+.ce-soir-carte > .stack { padding: var(--s6); min-width: 0; align-self: center; }
+.ce-soir-carte .frise-track { background: color-mix(in srgb, var(--text) 14%, transparent); }
+.ce-soir-carte .muted, .ce-soir-carte .frise-years { color: var(--text); }
+.ce-soir-carte .badge { background: var(--surface); }
+.ce-soir-nom { font: 600 clamp(1.5rem, 3vw, 2.25rem)/1.15 var(--font-display); color: var(--text); text-decoration-thickness: 1px; }
+@media (min-width: 760px) { .ce-soir-carte { grid-template-columns: 2fr 3fr; } .ce-soir-carte > .wine-visual { aspect-ratio: auto; min-height: 260px; } }

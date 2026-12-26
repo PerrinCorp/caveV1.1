@@ -1,15 +1,16 @@
+import type { Abonnement } from '../content/abonnements'
 import { today } from './wine'
 
-/** Les deux offres du site (slugs des services). */
-export const OFFRE_ACCES = 'acces-ma-cave'
-export const OFFRE_INVENTAIRE = 'inventaire-de-cave'
 /** Objets du formulaire de contact. */
 export const OBJET_ACCES = 'Abonnement Ma cave'
 export const OBJET_INVENTAIRE = 'Inventaire sur place'
-export const OBJETS_CONTACT = [OBJET_ACCES, OBJET_INVENTAIRE, 'Événement', 'Autre']
+export const OBJETS_CONTACT = [OBJET_ACCES, OBJET_INVENTAIRE, 'Autre']
 
 export const contactUrl = (objet: string, sujet?: string) =>
   `/contact?objet=${encodeURIComponent(objet)}${sujet ? `&sujet=${encodeURIComponent(sujet)}` : ''}`
+
+/** Formulaire de contact avec l'offre présélectionnée. */
+export const offreUrl = (cle: Abonnement) => `${contactUrl(OBJET_ACCES)}&offre=${cle}`
 
 /** Fin d'abonnement (clients.fin_acces, AAAA-MM-JJ) : l'accès est coupé le lendemain, côté serveur. */
 export function finAcces(date: string | undefined | null, ref = today()) {

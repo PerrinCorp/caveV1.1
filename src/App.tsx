@@ -1,9 +1,9 @@
 import { Navigate, Route, Routes, useParams } from 'react-router-dom'
 import { AdminLayout, ClientLayout, PublicLayout } from './components/Layouts'
-import { About, ArticleDetail, Articles, Contact, Events, Home, Legal, NotFound, ServiceDetail, Services } from './pages/Public'
+import { About, ArticleDetail, Articles, Contact, Home, Legal, NotFound, Services } from './pages/Public'
 import { Activate, Login } from './pages/Auth'
 import { AddWine, Catalogue, WineDetail } from './pages/ClientCave'
-import { Dashboard, Journal, Profil, Soirees } from './pages/Client'
+import { Dashboard, Journal, Profil } from './pages/Client'
 import {
   AdminDashboard, AllSoirees, AllWineRequests, Client360Layout, ClientWineRequests, ClientConsumption, ClientJournal, ClientNotes, ClientSoirees, ClientSummary, Clients,
   Contacts, Content,
@@ -21,10 +21,10 @@ export default function App() {
         <Route index element={<Home />} />
         <Route path="qui-suis-je" element={<About />} />
         <Route path="services" element={<Services />} />
-        <Route path="services/:slug" element={<ServiceDetail />} />
+        <Route path="services/:slug" element={<Navigate to="/services" replace />} />
         <Route path="articles" element={<Articles />} />
         <Route path="articles/:slug" element={<ArticleDetail />} />
-        <Route path="evenements" element={<Events />} />
+        <Route path="evenements/*" element={<Navigate to="/" replace />} />
         <Route path="contact" element={<Contact />} />
         <Route path="legal/:page" element={<Legal />} />
         <Route path="connexion" element={<Login />} />
@@ -38,7 +38,7 @@ export default function App() {
         <Route path="ajouter" element={<AddWine base={ClientBase()} />} />
         <Route path="vin/:lineId" element={<WineDetail base={ClientBase()} />} />
         <Route path="journal" element={<Journal />} />
-        <Route path="soirees" element={<Soirees />} />
+        <Route path="soirees/*" element={<Navigate to="/ma-cave" replace />} />
         <Route path="profil" element={<Profil />} />
       </Route>
 

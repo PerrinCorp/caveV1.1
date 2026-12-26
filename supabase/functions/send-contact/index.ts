@@ -12,7 +12,7 @@ const cors = {
   'Vary': 'Origin',
 }
 // Même liste que OBJETS_CONTACT (src/lib/acces.ts)
-const OBJETS = ['Abonnement Ma cave', 'Inventaire sur place', 'Événement', 'Autre']
+const OBJETS = ['Abonnement Ma cave', 'Inventaire sur place', 'Autre']
 const MAX_PER_HOUR = 5
 
 Deno.serve(async (req) => {

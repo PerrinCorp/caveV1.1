@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 
-interface T { id: number; text: string; error?: boolean; ms: number; action?: { label: string; run: () => void } }
-type Push = (text: string, o?: { error?: boolean; action?: T['action']; ms?: number }) => void
+interface T { id: number; key?: string; text: string; error?: boolean; ms: number; action?: { label: string; run: () => void } }
+type Push = (text: string, o?: { error?: boolean; action?: T['action']; ms?: number; /** Un message de même clé remplace le précédent. */ key?: string }) => void
 const Ctx = createContext<Push>(() => {})
 export const useToast = () => useContext(Ctx)
 
@@ -32,7 +32,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const [focus, setFocus] = useState(false)
   const push = useCallback<Push>((text, o = {}) => {
     const id = Date.now() + Math.random()
-    setItems((x) => [...x, { id, text, error: o.error, action: o.action, ms: o.ms ?? (o.action ? 10000 : 4000) }])
+    setItems((x) => [...x.filter((i) => !o.key || i.key !== o.key), { id, key: o.key, text, error: o.error, action: o.action, ms: o.ms ?? (o.action ? 10000 : 4000) }])
   }, [])
   const remove = (id: number) => setItems((x) => x.filter((i) => i.id !== id))
   // Un bouton retiré alors qu'il avait le focus ne déclenche pas toujours blur : on repart à zéro quand la zone se vide.

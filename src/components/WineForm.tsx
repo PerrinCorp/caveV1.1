@@ -179,7 +179,7 @@ export function WineForm({ initial, withQuantity = true, submitLabel, onSubmit, 
             {errors.periode && <p className="err" role="alert" style={{ color: 'var(--danger)', fontWeight: 600, fontSize: 13 }}>{errors.periode}</p>}
           </fieldset>
           )}
-          <Field label="Accords mets-vins">
+          <Field label="Accords mets et vins">
             <div className="seg">
               {ACCORDS.map((a) => (
                 <button type="button" key={a} className={'chip' + (accords.includes(a) ? ' on' : '')} aria-pressed={accords.includes(a)}

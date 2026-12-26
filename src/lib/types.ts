@@ -1,3 +1,5 @@
+import type { Abonnement } from '../content/abonnements'
+
 export type Couleur = 'rouge' | 'blanc' | 'rose' | 'orange'
 export type TypeVin = 'tranquille' | 'effervescent' | 'moelleux' | 'mute'
 export type Role = 'client' | 'admin'
@@ -28,6 +30,8 @@ export interface Client {
   derniereActivite?: string
   /** Fin d'abonnement (AAAA-MM-JJ), saisie par le conseiller. */
   finAcces?: string
+  /** Abonnement du client. Pas encore de colonne en base (voir docs/propositions/0004_abonnement.sql) : absent hors démo. */
+  abonnement?: Abonnement
 }
 
 export interface CaveLine {

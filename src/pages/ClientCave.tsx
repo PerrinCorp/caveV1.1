@@ -1,16 +1,17 @@
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { Empty, Field, Frise, Icon, Loading, NoteBadge, NoteLegend, Sheet, StatusBadge, WineCard, WineVisual, colorCss } from '../components/ui'
-import { MovementSheet, OpenSheet, TastingSheet } from '../components/Sheets'
+import { BoutonOuvrir, Empty, Field, Frise, Icon, Loading, NoteBadge, NoteLegend, Sheet, StatusBadge, WineCard, WineVisual, colorCss } from '../components/ui'
+import { MovementSheet, TastingSheet, type DegustationANoter } from '../components/Sheets'
 import { WineForm } from '../components/WineForm'
-import { AvecBienServir, TemperatureVin } from '../components/BienServir'
-import { CASE_CARAFE, CONSEIL_CARAFE } from '../content/service'
+import { AvecBienServir, BienServirVin } from '../components/BienServir'
+import { CASE_CARAFE } from '../content/service'
 import { DemandeVinsButton } from '../components/WineRequests'
 import { Photo } from '../lib/photos'
-import { photoRegion } from '../lib/regions'
+import { photoVin } from '../lib/regions'
+import { useOuvrir } from '../lib/ouvrir'
 import { useCaveCtx } from '../lib/cavectx'
 import { useToast } from '../lib/toast'
-import type { CaveLine, Tasting } from '../lib/types'
+import type { CaveLine } from '../lib/types'
 import {
   ACCORDS, COULEURS, FORMATS, STADES, STATUTS, TYPES, anneeDepart, plural, stade, ansJeune, couleurLabel, estJeune, fmtDate, fmtEuro, fmtFormat, fmtMillesime, fmtNote, periodeJeune, rows,
   type Row, type StatutKey,
@@ -135,10 +136,10 @@ function VueCarre({ list, base }: { list: Row[]; base: string }) {
 }
 
 export function Catalogue({ base, title = 'Ma cave' }: { base: string; title?: string }) {
-  const { store, state } = useCaveCtx()
+  const { state } = useCaveCtx()
+  const { ouvrir, enCours } = useOuvrir()
   const [sp, setSp] = useSearchParams()
   const [showFilters, setShowFilters] = useState(false)
-  const [opening, setOpening] = useState<Row | null>(null)
   const f = readFilters(sp)
   const tri = (sp.get('tri') as Tri) || 'urgence'
   const vue = sp.get('vue') === 'carre' ? 'carre' : 'liste'
@@ -224,11 +225,9 @@ export function Catalogue({ base, title = 'Ma cave' }: { base: string; title?: s
           : <Empty title="Aucun vin ne correspond" action={<button className="btn btn-line" onClick={() => setSp(keep, { replace: true })}>Réinitialiser les filtres</button>}>Essayez de retirer un filtre.</Empty>
       ) : vue === 'carre' ? <VueCarre list={list} base={base} /> : (
         <div className="cave-grid">
-          {list.map((r) => <WineCard key={r.line.id} row={r} to={`${base}/vin/${r.line.id}`} onOpen={setOpening} />)}
+          {list.map((r) => <WineCard key={r.line.id} row={r} to={`${base}/vin/${r.line.id}`} onOpen={ouvrir} busy={enCours.has(r.line.id)} />)}
         </div>
       )}
-
-      {opening && <OpenSheet store={store} line={opening.line} stock={opening.qty} onClose={() => setOpening(null)} />}
 
       {showFilters && (
         <Sheet title="Filtres" onClose={() => setShowFilters(false)}>
@@ -300,9 +299,10 @@ export function WineDetail({ base }: { base: string }) {
   const nav = useNavigate()
   const toast = useToast()
   const [sp, setSp] = useSearchParams()
-  const [mode, setModeRaw] = useState<null | 'open' | 'move' | 'edit' | 'dup' | 'del'>(sp.get('modifier') === '1' ? 'edit' : null)
+  const [mode, setModeRaw] = useState<null | 'move' | 'edit' | 'dup' | 'del'>(sp.get('modifier') === '1' ? 'edit' : null)
   const setMode = (m: typeof mode) => { setModeRaw(m); if (!m && sp.has('modifier')) setSp({}, { replace: true }) }
-  const [editT, setEditT] = useState<Tasting | null>(null)
+  const [editT, setEditT] = useState<DegustationANoter | null>(null)
+  const { ouvrir, enCours } = useOuvrir()
   const [comment, setComment] = useState('')
   const row = useMemo(() => rows(state.data).find((r) => r.line.id === lineId), [state.data, lineId])
 
@@ -314,7 +314,9 @@ export function WineDetail({ base }: { base: string }) {
   const moves = d.movements.filter((m) => m.lineId === l.id && !m.supprimeLe).sort((a, b) => b.date.localeCompare(a.date) || b.creeLe.localeCompare(a.creeLe))
   const comments = d.comments.filter((c) => c.lineId === l.id).sort((a, b) => a.date.localeCompare(b.date))
   const mine = (auteur: string) => auteur === store.session.id
-  const pr = photoRegion(l)
+  const pr = photoVin(l)
+  // Bouteilles ouvertes pas encore notées : « J'ouvre » se fait en un clic, la note vient quand on veut.
+  const aNoter = moves.filter((m) => m.type === 'Consommation' && !tastings.some((t) => t.movementId === m.id))
 
   return (
     <AvecBienServir>
@@ -322,9 +324,9 @@ export function WineDetail({ base }: { base: string }) {
       <div className="stack">
         <Link to={`${base}/catalogue`} className="row small">{Icon.back} Retour à la cave</Link>
         <section className="wine-hero on-photo" aria-labelledby="wine-title">
-          <div className="ph"><Photo k={pr.kind === 'region' ? `region-${pr.key}` : 'vignes'} priority sizes="(min-width: 1200px) 900px, 100vw" /></div>
+          <div className="ph"><Photo k={pr.photo} alt={pr.nom ? `Vignoble, ${pr.nom}` : ''} priority sizes="(min-width: 1200px) 900px, 100vw" /></div>
           <div className="wine-hero-inner">
-            <div className="wine-detail-visual"><WineVisual line={l} sizes="(min-width: 900px) 320px, 100vw" /></div>
+            <div className="wine-detail-visual"><WineVisual line={l} paysage={false} sizes="(min-width: 900px) 320px, 100vw" /></div>
             <div className="stack" style={{ minWidth: 0 }}>
               <div>
                 <h1 id="wine-title" style={{ marginBottom: 4 }}>{l.cuvee}</h1>
@@ -337,7 +339,7 @@ export function WineDetail({ base }: { base: string }) {
                 {row.aVerifier && <span className="badge" style={{ ['--c' as string]: 'var(--st-rapidement)' }}>Stock à vérifier</span>}
               </div>
               <div className="small">{note == null ? 'Pas encore noté' : <>Note moyenne <b className="num">{fmtNote(note)}</b> sur 5 · {nNotes} dégustation{nNotes > 1 ? 's' : ''} notée{nNotes > 1 ? 's' : ''}</>}</div>
-              <p className="xs muted" style={{ margin: 0 }}>Paysage : {pr.kind === 'generale' ? 'vignoble' : pr.source === 'pays' ? `vignoble, ${pr.nom}` : pr.nom}</p>
+              <p className="xs muted" style={{ margin: 0 }}>Photo : {pr.nom ? `vignoble, ${pr.nom}` : 'vignes, sans lieu précis'}</p>
             </div>
           </div>
         </section>
@@ -356,7 +358,7 @@ export function WineDetail({ base }: { base: string }) {
                 </div>
               </div>
               <div className="row" style={{ marginTop: 12 }}>
-                <button className="btn btn-primary grow" disabled={qty <= 0} onClick={() => setMode('open')}>J'ouvre une bouteille</button>
+                <BoutonOuvrir row={row} onOpen={ouvrir} busy={enCours.has(l.id)} className="btn btn-primary grow">J'ouvre une bouteille</BoutonOuvrir>
                 <button className="btn btn-line" onClick={() => setMode('move')}>Autre mouvement</button>
               </div>
             </div>
@@ -371,6 +373,7 @@ export function WineDetail({ base }: { base: string }) {
               ['Degré', l.degre != null ? `${String(l.degre).replace('.', ',')} % vol.` : ''], ['Prix d\'achat', l.prix != null ? `${fmtEuro(l.prix)} l'unité` : ''], ['Emplacement', l.emplacement]] as [string, string | undefined][])
               .filter(([, v]) => v).map(([k, v]) => <Fragment key={k}><dt className="muted">{k}</dt><dd style={{ margin: 0 }}>{v}</dd></Fragment>)}
           </dl>
+          <label className="check" style={{ marginTop: 16 }}><input type="checkbox" checked={!!l.carafer} onChange={(e) => { store.updateLine({ ...l, carafer: e.target.checked }); toast(e.target.checked ? 'Rappel ajouté.' : 'Rappel retiré.') }} /> {CASE_CARAFE}</label>
         </div>
         <div className="panel">
           <h2>Accords</h2>
@@ -380,19 +383,20 @@ export function WineDetail({ base }: { base: string }) {
         </div>
       </div>
 
-      <div className="panel stack" aria-labelledby="serve-vin">
-        <h2 id="serve-vin">Bien servir ce vin</h2>
-        {l.carafer && <p className="small" style={{ margin: 0 }}><b>{CONSEIL_CARAFE}</b></p>}
-        <TemperatureVin line={l} />
-        <label className="check"><input type="checkbox" checked={!!l.carafer} onChange={(e) => { store.updateLine({ ...l, carafer: e.target.checked }); toast(e.target.checked ? 'Conseil de service ajouté.' : 'Conseil de service retiré.') }} /> {CASE_CARAFE}</label>
-      </div>
+      <BienServirVin line={l} />
 
       <section className="stack">
         <h2>Dégustations</h2>
-        {tastings.length === 0 ? <p className="muted small">Aucune dégustation pour l'instant. Ouvrez une bouteille pour en enregistrer une.</p> : (
+        {tastings.length === 0 && aNoter.length === 0 ? <p className="muted small">Aucune dégustation pour l'instant. Ouvrez une bouteille pour en enregistrer une.</p> : (
           <div className="stack">
           <NoteLegend />
           <div className="list">
+            {aNoter.map((m) => (
+              <div key={m.id} className="row-between">
+                <div><div className="xs muted num">{fmtDate(m.date)}</div><span className="small">{plural(Math.abs(m.qty), 'bouteille ouverte', 'bouteilles ouvertes')}, pas encore notée{Math.abs(m.qty) > 1 ? 's' : ''}</span></div>
+                <button className="btn btn-line btn-sm" onClick={() => setEditT({ movementId: m.id, lineId: l.id })} aria-label={`Noter la dégustation du ${fmtDate(m.date)}`}>Noter</button>
+              </div>
+            ))}
             {tastings.map((t) => {
               const m = d.movements.find((x) => x.id === t.movementId)
               const date = m ? fmtDate(m.date) : fmtDate(t.notedAt)
@@ -455,7 +459,6 @@ export function WineDetail({ base }: { base: string }) {
         <button className="btn btn-danger" onClick={() => setMode('del')}>Supprimer</button>
       </div>
 
-      {mode === 'open' && <OpenSheet store={store} line={l} stock={qty} onClose={() => setMode(null)} />}
       {mode === 'move' && <MovementSheet store={store} line={l} stock={qty} onClose={() => setMode(null)} />}
       {editT && <TastingSheet store={store} tasting={editT} onClose={() => setEditT(null)} />}
       {mode === 'edit' && (

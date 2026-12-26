@@ -10,7 +10,8 @@ import { AucuneDemande, STATUT_DEMANDE_VIN, ZONE_LIVRAISON } from '../components
 import { COULEURS, STATUTS, couleurLabel, fmtDate, fmtDateTime, fmtEuro, fmtNote, plural, profil, rows } from '../lib/wine'
 import { remote } from '../data'
 import type { ClientRow } from '../data/remote'
-import { STATUT_SOIREE } from './Client'
+import { STATUT_SOIREE } from '../lib/soirees'
+import { CATEGORIES as CATS } from '../content/articles'
 import { finAcces, finAccesLabel } from '../lib/acces'
 
 /** Repère de fin d'abonnement : visible dans les 30 jours et après la fin. */
@@ -406,7 +407,6 @@ export function Contacts() {
   )
 }
 
-const CATS = ['Conseils de garde', 'Régions et appellations', 'Accords mets-vins', 'Coups de cœur', 'Actualités']
 export function Content() {
   const [tab, setTab] = useState<'services' | 'articles'>('services')
   const services = useAsync(() => remote.listServices(true), [])

@@ -2,7 +2,7 @@ import type { Article, AuditEntry, CaveData, Client, ContactRequest, InternalNot
 import { slugify, type ClientRow, type Remote } from './remote'
 import { applyOps } from './apply'
 import { quantiteOf, today } from '../lib/wine'
-import { ADMIN_ID, CLAIRE, legalPages, seedArticles, seedCave, seedClients, seedContacts, seedNotes, seedServices, seedSettings, seedSoirees, seedWineRequests } from './seed'
+import { ADMIN_ID, CLAIRE, legalPages, seedArticles, seedCave, seedClients, seedContacts, seedNotes, seedServices, seedSettings, seedWineRequests } from './seed'
 
 interface ServerState {
   clients: Client[]
@@ -17,7 +17,7 @@ interface ServerState {
   settings: SiteSettings
 }
 
-const KEY = 'cave-demo-v2' // v2 : offres et données du feedback de décembre 2026
+const KEY = 'cave-demo-v3' // v3 : abonnement par client, cave de démonstration complétée, plus de soirées
 const SESSION_KEY = 'cave-demo-session'
 
 const personas: Record<string, Session> = {
@@ -42,7 +42,7 @@ function load(): ServerState {
   } catch { /* ignore */ }
   const s: ServerState = {
     clients: seedClients(), caves: { [CLAIRE]: seedCave() }, notes: seedNotes(), audit: {},
-    services: seedServices(), articles: seedArticles(), soirees: seedSoirees(), contacts: seedContacts(),
+    services: seedServices(), articles: seedArticles(), soirees: [], contacts: seedContacts(),
     wineRequests: seedWineRequests(), settings: seedSettings(),
   }
   save(s)
@@ -170,12 +170,6 @@ export const demoRemote: Remote = {
   async listSoirees(clientId) {
     const all = load().soirees.slice().sort((a, b) => b.creeLe.localeCompare(a.creeLe))
     return clientId ? all.filter((x) => x.clientId === clientId) : all
-  },
-  async createSoiree(input) {
-    const s = load()
-    const c = s.clients.find((x) => x.id === input.clientId)
-    s.soirees.unshift({ ...input, id: crypto.randomUUID(), statut: 'nouvelle', creeLe: new Date().toISOString(), clientNom: c ? `${c.prenom} ${c.nom}` : undefined })
-    save(s)
   },
   async updateSoiree(id, patch) {
     const s = load()

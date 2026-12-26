@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { CONSEILS, DEFAUTS, ORDRE_TEMPERATURES, TEMPERATURES, VERRES, temperaturesPour, type Texte } from '../content/service'
+import { CONSEILS, ORDRE_TEMPERATURES, TEMPERATURES, categorieService } from '../content/service'
 import type { CaveLine } from '../lib/types'
 import { Sheet } from './ui'
 
@@ -7,42 +7,43 @@ import { Sheet } from './ui'
 export function AFournir({ quoi }: { quoi: string }) {
   return <span className="todo" role="note">{quoi} : à fournir</span>
 }
-const Val = ({ v, quoi }: { v: Texte; quoi: string }) => (v ? <>{v}</> : <AFournir quoi={quoi} />)
 
-/** Températures d'un vin précis (fiche vin). */
-export function TemperatureVin({ line }: { line: Pick<CaveLine, 'couleur' | 'type'> }) {
+/** Carte liée à un vin : température de sa catégorie et un ou deux conseils utiles. */
+export function BienServirVin({ line }: { line: CaveLine }) {
+  const c = categorieService(line)
+  const t = c && TEMPERATURES[c]
   return (
-    <dl className="serve-temps">
-      {temperaturesPour(line).map((k) => (
-        <div key={k}><dt>{TEMPERATURES[k].label}</dt><dd className="num"><Val v={TEMPERATURES[k].valeur} quoi="Température" /></dd></div>
-      ))}
-    </dl>
+    <section className="panel stack serve-vin" aria-labelledby="serve-vin">
+      <h2 id="serve-vin">Bien servir ce vin</h2>
+      {t?.valeur
+        ? <p className="serve-valeur"><b className="num">{t.valeur}</b><span className="small muted">{t.label}</span></p>
+        : <p className="serve-valeur"><b>Température à confirmer</b><span className="small muted">{t ? `${t.label} : v` : 'V'}otre sommelier précisera la température de ce vin.</span></p>}
+      {t && <ul className="small serve-points">{t.conseils.map((x) => <li key={x}>{x}</li>)}</ul>}
+    </section>
   )
 }
 
-/** Le contenu du panneau, identique en colonne et en tiroir. */
+/** Carte générale, identique en colonne et en tiroir : températures par catégorie, puis rubriques dépliables. */
 export function BienServirContenu() {
   return (
     <div className="serve">
       <section>
-        <h3>Conseils de service</h3>
-        {CONSEILS.map((c) => <p key={c.titre} className="small"><b>{c.titre} :</b> <Val v={c.texte} quoi="Conseil" /></p>)}
-      </section>
-      <section>
         <h3>Températures de service</h3>
         <dl className="serve-temps">
-          {ORDRE_TEMPERATURES.map((k) => (
-            <div key={k}><dt>{TEMPERATURES[k].label}</dt><dd className="num"><Val v={TEMPERATURES[k].valeur} quoi="Température" /></dd></div>
-          ))}
+          {ORDRE_TEMPERATURES.map((k) => {
+            const t = TEMPERATURES[k]
+            return <div key={k}><dt>{t.label}{t.exemples && <span className="xs">{t.exemples}</span>}</dt><dd className="num">{t.valeur}</dd></div>
+          })}
         </dl>
       </section>
       <section>
-        <h3>Verres à utiliser</h3>
-        <p className="small"><Val v={VERRES} quoi="Résumé des verres par type de vin" /></p>
-      </section>
-      <section>
-        <h3>Vin bouchonné ou vin passé</h3>
-        <p className="small"><Val v={DEFAUTS} quoi="Comment les reconnaître" /></p>
+        <h3>Conseils</h3>
+        {CONSEILS.map((c) => (
+          <details key={c.titre}>
+            <summary>{c.titre}</summary>
+            <ul className="small serve-points">{c.points.map((p) => <li key={p}>{p}</li>)}</ul>
+          </details>
+        ))}
       </section>
     </div>
   )
