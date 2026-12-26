@@ -64,7 +64,7 @@ Josefin Sans (graisse 600) pour les titres et noms de vins (titre d'accueil jusq
 
 ## Photos
 
-Unsplash (licence Unsplash) pour les photos d'ambiance ; photos de vignobles : Wikimedia Commons, licence vérifiée fichier par fichier. Fichiers WebP en deux tailles dans `public/photos/`, crédits dans `public/photos/CREDITS.md` et sur `/legal/credits-photos`. Aucune photo de personne ne représente Benjamin : le portrait reste un visuel d'attente.
+Unsplash (licence Unsplash) pour les photos d'ambiance ; photos de vignobles (bandeau de la fiche d'un vin) : Wikimedia Commons, licence vérifiée fichier par fichier ; bouteilles et verres des cartes : Flickr, CC BY 2.0. Fichiers WebP en deux tailles dans `public/photos/`, crédits dans `public/photos/CREDITS.md` et sur `/legal/credits-photos`. Aucune photo de personne ne représente Benjamin : le portrait reste un visuel d'attente.
 
 ## Défauts interdits
 

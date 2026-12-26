@@ -100,7 +100,11 @@ L'onglet « Services » du dashboard existe toujours, mais ne pilote plus le sit
 
 Les pages de licence Unsplash n'ont pas pu être relues (site bloqué depuis l'environnement de travail) : leurs crédits viennent de l'ancienne liste du projet.
 
-### Par vin de la cave de démonstration
+### Cartes de vin (accueil client et « Ma cave »)
+
+Décidé : les cartes montrent une bouteille ou un verre ; la photo de région reste sur le bandeau de la fiche. 23 photos ajoutées (`carte-…`), sous licence CC BY 2.0 d'après le jeu de données Open Images de Google. Flickr n'a pas pu être rouvert depuis l'environnement de travail : **vérifiez la licence sur la page de chaque photo avant la mise en ligne**. Aucune bouteille de rosé ni de vin orange n'a été trouvée : ces deux couleurs n'ont que des verres.
+
+### Bandeau de la fiche, par vin de la cave de démonstration
 
 | Vin | Domaine | Niveau | Lieu de la photo | Auteur | Licence | Source |
 |---|---|---|---|---|---|---|
@@ -149,6 +153,29 @@ Aucune photo de domaine : il faut une autorisation écrite des producteurs.
 | `vin-blanc` | Verre de vin blanc | Non précisé (visuel neutre) | Thomas Martinsen | Licence Unsplash | [Unsplash](https://unsplash.com/photos/Eo9ZNtEUH_Y) |
 | `vin-rose` | Verre de rosé vu du dessus | Non précisé (visuel neutre) | Taria Camerino | Licence Unsplash | [Unsplash](https://unsplash.com/photos/72ZLcZP3osI) |
 | `vin-orange` | Verre ambré, guirlande | Non précisé (visuel neutre) | Oleg Moroz | Licence Unsplash | [Unsplash](https://unsplash.com/photos/ujGvFZf3HWY) |
+| `carte-rouge-bouteilles-1` | Bouteilles couchées, en rangées | Non précisé (visuel neutre) | Mighty Travels | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Flickr](https://www.flickr.com/photos/96223380@N02/12058055345/) |
+| `carte-rouge-verre-1` | Verre de vin rouge | Non précisé (visuel neutre) | Bill Holmes | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Flickr](https://www.flickr.com/photos/flaneur/3117183888) |
+| `carte-rouge-bouteilles-2` | Bouteilles rangées dans un tonneau | Non précisé (visuel neutre) | bradleypjohnson | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Flickr](https://www.flickr.com/photos/bradleypjohnson/5356329846) |
+| `carte-rouge-verre-2` | Verre de vin rouge vu du dessus | Non précisé (visuel neutre) | beautiful-dissaster | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Flickr](https://www.flickr.com/photos/10285404@N06/8721100039) |
+| `carte-rouge-bouteille-3` | Bouteille et verre de vin rouge | Non précisé (visuel neutre) | hey Frank! | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Flickr](https://www.flickr.com/photos/heyfrank/5119090433/) |
+| `carte-rouge-verre-3` | Verres de vin rouge alignés | Non précisé (visuel neutre) | Chris Owen | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Flickr](https://www.flickr.com/photos/chriscruises/15554810938/) |
+| `carte-rouge-bouteilles-4` | Bouteilles anciennes couchées | Non précisé (visuel neutre) | Jameson Fink | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Flickr](https://www.flickr.com/photos/jamesonfink/10079097124) |
+| `carte-rouge-verre-4` | Trois verres de vin rouge | Non précisé (visuel neutre) | Dhinakaran Gajavarathan | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Flickr](https://www.flickr.com/photos/dhinakaran/4238528578) |
+| `carte-rouge-bouteilles-5` | Casiers à bouteilles | Non précisé (visuel neutre) | The Travelista | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Flickr](https://www.flickr.com/photos/travelista/8451257406) |
+| `carte-rouge-verre-5` | Verre de vin rouge devant un paysage | Non précisé (visuel neutre) | Omar G! | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Flickr](https://www.flickr.com/photos/omargutierrez/513568276) |
+| `carte-blanc-verre-1` | Verre de vin blanc devant les montagnes | Non précisé (visuel neutre) | Tim Lucas | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Flickr](https://www.flickr.com/photos/toolmantim/7770039904) |
+| `carte-blanc-bouteille-1` | Bouteille de vin blanc | Non précisé (visuel neutre) | Diego | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Flickr](https://www.flickr.com/photos/dags1974/1634806366) |
+| `carte-blanc-verre-2` | Verre de vin blanc sur une table | Non précisé (visuel neutre) | Ryan Albrey | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Flickr](https://www.flickr.com/photos/ryan-albrey/6289620464) |
+| `carte-blanc-bouteille-2` | Bouteille, verre et grappe de raisin blanc | Non précisé (visuel neutre) | digitalrob70 | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Flickr](https://www.flickr.com/photos/digitalrob70/7270476208) |
+| `carte-blanc-verre-3` | Verre de vin blanc dans un jardin | Non précisé (visuel neutre) | Connor Dunn | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Flickr](https://www.flickr.com/photos/connorhd/4671125017) |
+| `carte-blanc-verre-4` | Verre de vin blanc sur fond gris | Non précisé (visuel neutre) | Edward Dalmulder | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Flickr](https://www.flickr.com/photos/edwarddalmulder/3621991747) |
+| `carte-bulles-bouteille-1` | Flûte et bouteille de vin effervescent | Non précisé (visuel neutre) | tracy ducasse | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Flickr](https://www.flickr.com/photos/teagrrl/80012742) |
+| `carte-bulles-verre-1` | Flûte de vin effervescent | Non précisé (visuel neutre) | James Brown | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Flickr](https://www.flickr.com/photos/roguelazer/15014807103) |
+| `carte-bulles-verre-2` | Flûte de vin effervescent au coin du feu | Non précisé (visuel neutre) | Mark Mitchell | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Flickr](https://www.flickr.com/photos/mmitchell/3554927616) |
+| `carte-bulles-verre-3` | Flûtes de vin effervescent | Non précisé (visuel neutre) | urbanfoodie33 | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Flickr](https://www.flickr.com/photos/75574760@N00/4023783558) |
+| `carte-rose-verre-1` | Verre de rosé devant des fûts | Non précisé (visuel neutre) | Stephanie Chapman | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Flickr](https://www.flickr.com/photos/imcountingufoz/3984447935) |
+| `carte-rose-verre-2` | Verre de rosé, gros plan | Non précisé (visuel neutre) | Jeremy Atkinson | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Flickr](https://www.flickr.com/photos/cloppy/5058624630) |
+| `carte-orange-verre-1` | Verre de vin ambré | Non précisé (visuel neutre) | sylvar | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/) | [Flickr](https://www.flickr.com/photos/sylvar/10634111945) |
 | `region-alsace` | Vignoble | Vignoble de Rosenwiller (Bas-Rhin) | Valentin F.R. | CC0 | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Soleil_%C3%A9crasant_sur_Rosenwiller_et_sa_grande_colline_(50020702136).jpg) |
 | `region-beaujolais` | Vignoble | Chânes, vu depuis Saint-Amour-Bellevue | Nalex25 | Domaine public | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Chanes-Panorama.jpg) |
 | `region-bordeaux` | Vignoble | Vignoble de Blaye (Gironde) | Tangopaso | Domaine public | [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:La_ville_et_le_vignoble_de_Blaye_depuis_la_citadelle.jpg) |

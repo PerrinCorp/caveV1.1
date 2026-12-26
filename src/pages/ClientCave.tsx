@@ -326,7 +326,7 @@ export function WineDetail({ base }: { base: string }) {
         <section className="wine-hero on-photo" aria-labelledby="wine-title">
           <div className="ph"><Photo k={pr.photo} alt={pr.nom ? `Vignoble, ${pr.nom}` : ''} priority sizes="(min-width: 1200px) 900px, 100vw" /></div>
           <div className="wine-hero-inner">
-            <div className="wine-detail-visual"><WineVisual line={l} paysage={false} sizes="(min-width: 900px) 320px, 100vw" /></div>
+            <div className="wine-detail-visual"><WineVisual line={l} sizes="(min-width: 900px) 320px, 100vw" /></div>
             <div className="stack" style={{ minWidth: 0 }}>
               <div>
                 <h1 id="wine-title" style={{ marginBottom: 4 }}>{l.cuvee}</h1>

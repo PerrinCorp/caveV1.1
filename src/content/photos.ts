@@ -3,20 +3,22 @@ import type { PhotoKey } from '../lib/photos'
 /**
  * Registre des photos du site : sujet, lieu, source, auteur et licence. Source unique des crédits (/legal/credits-photos).
  * `lieu` n'est rempli que s'il est indiqué dans la légende d'origine ; les photos sans lieu sont des visuels neutres.
- * Le choix de la photo d'un vin (cru, puis région, puis visuel neutre) est dans src/lib/regions.ts.
+ * Bandeau de la fiche d'un vin : cru, puis région (src/lib/regions.ts). Cartes de vin : bouteilles et verres (src/lib/photosCartes.ts).
  * Liste à valider avant mise en ligne : docs/A-VALIDER.md.
  */
 export interface PhotoInfo {
   k: PhotoKey
   sujet: string
   lieu?: string
-  source: 'Unsplash' | 'Wikimedia Commons'
+  source: 'Unsplash' | 'Wikimedia Commons' | 'Flickr'
   auteur: string
   url: string
   licence: string
   licenceUrl?: string
 }
 const UNSPLASH = { source: 'Unsplash', licence: 'Licence Unsplash', licenceUrl: 'https://unsplash.com/license' } as const
+/** Photos Flickr sous CC BY 2.0, trouvées par le jeu de données Open Images (Google). */
+const FLICKR = { source: 'Flickr', licence: 'CC BY 2.0', licenceUrl: 'https://creativecommons.org/licenses/by/2.0/deed.fr' } as const
 const CC0 = { source: 'Wikimedia Commons', licence: 'CC0', licenceUrl: 'https://creativecommons.org/publicdomain/zero/1.0/deed.fr' } as const
 const DOMAINE_PUBLIC = { source: 'Wikimedia Commons', licence: 'Domaine public' } as const
 
@@ -33,6 +35,29 @@ export const PHOTOS: PhotoInfo[] = [
   { k: 'vin-blanc', sujet: 'Verre de vin blanc', auteur: 'Thomas Martinsen', url: 'https://unsplash.com/photos/Eo9ZNtEUH_Y', ...UNSPLASH },
   { k: 'vin-rose', sujet: 'Verre de rosé vu du dessus', auteur: 'Taria Camerino', url: 'https://unsplash.com/photos/72ZLcZP3osI', ...UNSPLASH },
   { k: 'vin-orange', sujet: 'Verre ambré, guirlande', auteur: 'Oleg Moroz', url: 'https://unsplash.com/photos/ujGvFZf3HWY', ...UNSPLASH },
+  { k: 'carte-rouge-bouteilles-1', sujet: 'Bouteilles couchées, en rangées', auteur: 'Mighty Travels', url: 'https://www.flickr.com/photos/96223380@N02/12058055345/', ...FLICKR },
+  { k: 'carte-rouge-verre-1', sujet: 'Verre de vin rouge', auteur: 'Bill Holmes', url: 'https://www.flickr.com/photos/flaneur/3117183888', ...FLICKR },
+  { k: 'carte-rouge-bouteilles-2', sujet: 'Bouteilles rangées dans un tonneau', auteur: 'bradleypjohnson', url: 'https://www.flickr.com/photos/bradleypjohnson/5356329846', ...FLICKR },
+  { k: 'carte-rouge-verre-2', sujet: 'Verre de vin rouge vu du dessus', auteur: 'beautiful-dissaster', url: 'https://www.flickr.com/photos/10285404@N06/8721100039', ...FLICKR },
+  { k: 'carte-rouge-bouteille-3', sujet: 'Bouteille et verre de vin rouge', auteur: 'hey Frank!', url: 'https://www.flickr.com/photos/heyfrank/5119090433/', ...FLICKR },
+  { k: 'carte-rouge-verre-3', sujet: 'Verres de vin rouge alignés', auteur: 'Chris Owen', url: 'https://www.flickr.com/photos/chriscruises/15554810938/', ...FLICKR },
+  { k: 'carte-rouge-bouteilles-4', sujet: 'Bouteilles anciennes couchées', auteur: 'Jameson Fink', url: 'https://www.flickr.com/photos/jamesonfink/10079097124', ...FLICKR },
+  { k: 'carte-rouge-verre-4', sujet: 'Trois verres de vin rouge', auteur: 'Dhinakaran Gajavarathan', url: 'https://www.flickr.com/photos/dhinakaran/4238528578', ...FLICKR },
+  { k: 'carte-rouge-bouteilles-5', sujet: 'Casiers à bouteilles', auteur: 'The Travelista', url: 'https://www.flickr.com/photos/travelista/8451257406', ...FLICKR },
+  { k: 'carte-rouge-verre-5', sujet: 'Verre de vin rouge devant un paysage', auteur: 'Omar G!', url: 'https://www.flickr.com/photos/omargutierrez/513568276', ...FLICKR },
+  { k: 'carte-blanc-verre-1', sujet: 'Verre de vin blanc devant les montagnes', auteur: 'Tim Lucas', url: 'https://www.flickr.com/photos/toolmantim/7770039904', ...FLICKR },
+  { k: 'carte-blanc-bouteille-1', sujet: 'Bouteille de vin blanc', auteur: 'Diego', url: 'https://www.flickr.com/photos/dags1974/1634806366', ...FLICKR },
+  { k: 'carte-blanc-verre-2', sujet: 'Verre de vin blanc sur une table', auteur: 'Ryan Albrey', url: 'https://www.flickr.com/photos/ryan-albrey/6289620464', ...FLICKR },
+  { k: 'carte-blanc-bouteille-2', sujet: 'Bouteille, verre et grappe de raisin blanc', auteur: 'digitalrob70', url: 'https://www.flickr.com/photos/digitalrob70/7270476208', ...FLICKR },
+  { k: 'carte-blanc-verre-3', sujet: 'Verre de vin blanc dans un jardin', auteur: 'Connor Dunn', url: 'https://www.flickr.com/photos/connorhd/4671125017', ...FLICKR },
+  { k: 'carte-blanc-verre-4', sujet: 'Verre de vin blanc sur fond gris', auteur: 'Edward Dalmulder', url: 'https://www.flickr.com/photos/edwarddalmulder/3621991747', ...FLICKR },
+  { k: 'carte-bulles-bouteille-1', sujet: 'Flûte et bouteille de vin effervescent', auteur: 'tracy ducasse', url: 'https://www.flickr.com/photos/teagrrl/80012742', ...FLICKR },
+  { k: 'carte-bulles-verre-1', sujet: 'Flûte de vin effervescent', auteur: 'James Brown', url: 'https://www.flickr.com/photos/roguelazer/15014807103', ...FLICKR },
+  { k: 'carte-bulles-verre-2', sujet: 'Flûte de vin effervescent au coin du feu', auteur: 'Mark Mitchell', url: 'https://www.flickr.com/photos/mmitchell/3554927616', ...FLICKR },
+  { k: 'carte-bulles-verre-3', sujet: 'Flûtes de vin effervescent', auteur: 'urbanfoodie33', url: 'https://www.flickr.com/photos/75574760@N00/4023783558', ...FLICKR },
+  { k: 'carte-rose-verre-1', sujet: 'Verre de rosé devant des fûts', auteur: 'Stephanie Chapman', url: 'https://www.flickr.com/photos/imcountingufoz/3984447935', ...FLICKR },
+  { k: 'carte-rose-verre-2', sujet: 'Verre de rosé, gros plan', auteur: 'Jeremy Atkinson', url: 'https://www.flickr.com/photos/cloppy/5058624630', ...FLICKR },
+  { k: 'carte-orange-verre-1', sujet: 'Verre de vin ambré', auteur: 'sylvar', url: 'https://www.flickr.com/photos/sylvar/10634111945', ...FLICKR },
   { k: 'region-alsace', sujet: 'Vignoble', lieu: 'Vignoble de Rosenwiller (Bas-Rhin)', auteur: 'Valentin F.R.', url: 'https://commons.wikimedia.org/wiki/File:Soleil_%C3%A9crasant_sur_Rosenwiller_et_sa_grande_colline_(50020702136).jpg', ...CC0 },
   { k: 'region-beaujolais', sujet: 'Vignoble', lieu: 'Chânes, vu depuis Saint-Amour-Bellevue', auteur: 'Nalex25', url: 'https://commons.wikimedia.org/wiki/File:Chanes-Panorama.jpg', ...DOMAINE_PUBLIC },
   { k: 'region-bordeaux', sujet: 'Vignoble', lieu: 'Vignoble de Blaye (Gironde)', auteur: 'Tangopaso', url: 'https://commons.wikimedia.org/wiki/File:La_ville_et_le_vignoble_de_Blaye_depuis_la_citadelle.jpg', ...DOMAINE_PUBLIC },

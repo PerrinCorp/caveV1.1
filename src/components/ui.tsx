@@ -2,8 +2,9 @@ import { Children, cloneElement, isValidElement, useEffect, useId, useRef, type 
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import type { CaveLine, Couleur } from '../lib/types'
-import { COLOR_PHOTO, Photo } from '../lib/photos'
-import { photoVin } from '../lib/regions'
+import { Photo } from '../lib/photos'
+import { altCarte } from '../lib/photosCartes'
+import { usePhotoCarte } from '../lib/cavectx'
 import { COULEURS, STATUTS, couleurLabel, currentYear, estJeune, fmtFormat, fmtMillesime, fmtNote, type Row, type StatutKey } from '../lib/wine'
 
 export const colorCss = (c: Couleur) => COULEURS.find((x) => x.value === c)?.css ?? 'var(--vin-rouge)'
@@ -94,15 +95,14 @@ export function Frise({ line, big = false }: { line: Pick<CaveLine, 'debut' | 'f
   )
 }
 
-/** Image d'un vin : son étiquette si elle existe, sinon la photo de son cru ou de sa région, sinon un verre de sa couleur. */
-export function WineVisual({ line, sizes = '(min-width: 1000px) 20vw, 50vw', paysage = true }: { line: Pick<CaveLine, 'photo' | 'couleur' | 'cuvee' | 'region' | 'appellation' | 'pays'>; sizes?: string; paysage?: boolean }) {
-  const p = photoVin(line)
-  const lieu = paysage && p.niveau !== 'neutre'
+/** Image d'un vin : son étiquette si elle existe, sinon une bouteille ou un verre de sa couleur. */
+export function WineVisual({ line, sizes = '(min-width: 1000px) 20vw, 50vw' }: { line: CaveLine; sizes?: string }) {
+  const k = usePhotoCarte(line)
   return (
     <div className={'wine-visual' + (line.photo ? '' : ' default')} style={{ ['--c' as string]: colorCss(line.couleur) }}>
       {line.photo
         ? <img src={line.photo} alt={`Étiquette de ${line.cuvee}`} loading="lazy" />
-        : <Photo k={lieu ? p.photo : COLOR_PHOTO[line.couleur]} alt={lieu ? `Vignoble, ${p.nom}` : 'Verre de vin'} sizes={sizes} />}
+        : <Photo k={k} alt={altCarte(k)} sizes={sizes} />}
     </div>
   )
 }
