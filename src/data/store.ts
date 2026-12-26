@@ -25,6 +25,8 @@ export interface CaveState {
 }
 
 type Listener = () => void
+/** Au-delà, un nouveau clic sur + ou − crée une nouvelle ligne dans le journal. */
+const DELAI_SERIE = 5 * 60 * 1000
 
 /** Les dégustations d'un mouvement annulé ne comptent plus. */
 const live = (d: CaveData): CaveData => ({
@@ -43,6 +45,8 @@ export class CaveStore {
   private again = false
   private snap: CaveState = { data: empty(), loading: true, offline: !navigator.onLine, pending: 0, lastSync: null, error: null }
   private started = false
+  /** Mouvements faits avec + ou −, et heure du dernier clic : le clic suivant peut les compléter. */
+  private ajustes = new Map<string, number>()
 
   constructor(public clientId: string, public session: Session) {}
 
@@ -215,12 +219,41 @@ export class CaveStore {
     return tasting
   }
 
-  /** Annuler une ouverture juste après validation : suppression logique du mouvement (RG-07). */
+  /**
+   * Boutons + et − : une bouteille de plus ou de moins. Des clics rapprochés dans le même sens, sur le même vin,
+   * complètent le même mouvement : une seule ligne dans le journal.
+   */
+  adjust(lineId: string, pas: 1 | -1): Movement {
+    // Dernier mouvement encore valable sur ce vin : si « J'ouvre » est passé entre-temps, c'est une nouvelle ligne.
+    const prev = this.raw.movements.filter((m) => m.lineId === lineId && !m.supprimeLe)
+      .reduce<Movement | undefined>((a, m) => (!a || m.creeLe >= a.creeLe ? m : a), undefined)
+    const suite = prev && Date.now() - (this.ajustes.get(prev.id) ?? 0) < DELAI_SERIE && Math.sign(prev.qty) === pas && prev.date === today()
+    let m: Movement
+    if (suite) {
+      if (pas < 0 && this.qty(lineId) <= 0) throw new Error('Il n\'y a plus de bouteille en stock pour ce vin.')
+      m = { ...prev, qty: prev.qty + pas }
+      this.dispatch({ id: uid(), kind: 'movement.add', movement: m, at: new Date().toISOString() })
+    } else {
+      m = this.addMovement(lineId, pas > 0 ? { sens: 'entree', type: 'Autre entrée', qty: 1 } : { sens: 'sortie', type: 'Autre sortie', qty: 1 })
+    }
+    this.ajustes.set(m.id, Date.now())
+    return m
+  }
+
+  /** Annuler un mouvement : suppression logique (RG-07). Refusé si les bouteilles entrées sont déjà ressorties. */
   undoMovement(movementId: string) {
     const m = this.raw.movements.find((x) => x.id === movementId)
-    if (!m) return
+    if (!m || m.supprimeLe) return
+    if (m.qty > 0 && this.qty(m.lineId) - m.qty < 0) throw new Error('Impossible d\'annuler cet ajout : une partie des bouteilles est déjà sortie du stock.')
     const now = new Date().toISOString()
     this.dispatch({ id: uid(), kind: 'movement.add', movement: { ...m, supprimeLe: now }, at: now })
+  }
+  /** Rétablir un mouvement annulé par erreur. Sa dégustation, conservée, réapparaît avec lui. */
+  restoreMovement(movementId: string) {
+    const m = this.raw.movements.find((x) => x.id === movementId)
+    if (!m || !m.supprimeLe) return
+    if (m.qty < 0 && this.qty(m.lineId) + m.qty < 0) throw new Error('Il n\'y a plus assez de bouteilles en stock pour rétablir cette sortie.')
+    this.dispatch({ id: uid(), kind: 'movement.add', movement: { ...m, supprimeLe: undefined }, at: new Date().toISOString() })
   }
 
   addComment(lineId: string, texte: string) {

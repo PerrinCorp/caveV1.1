@@ -9,6 +9,7 @@ import { DemandeVinsButton } from '../components/WineRequests'
 import { Photo } from '../lib/photos'
 import { photoVin } from '../lib/regions'
 import { useOuvrir } from '../lib/ouvrir'
+import { useMouvements } from '../lib/mouvements'
 import { useCaveCtx } from '../lib/cavectx'
 import { useToast } from '../lib/toast'
 import type { CaveLine } from '../lib/types'
@@ -303,6 +304,7 @@ export function WineDetail({ base }: { base: string }) {
   const setMode = (m: typeof mode) => { setModeRaw(m); if (!m && sp.has('modifier')) setSp({}, { replace: true }) }
   const [editT, setEditT] = useState<DegustationANoter | null>(null)
   const { ouvrir, enCours } = useOuvrir()
+  const { ajuster } = useMouvements()
   const [comment, setComment] = useState('')
   const row = useMemo(() => rows(state.data).find((r) => r.line.id === lineId), [state.data, lineId])
 
@@ -353,8 +355,8 @@ export function WineDetail({ base }: { base: string }) {
               <div className="row-between">
                 <div><div className="muted xs">En stock</div><div className="display num" style={{ fontSize: 40, lineHeight: 1 }}>{qty}</div></div>
                 <div className="row">
-                  <button className="btn btn-line btn-icon" aria-label="Moins une bouteille" disabled={qty <= 0} onClick={() => { try { store.addMovement(l.id, { sens: 'sortie', type: 'Autre sortie', qty: 1 }); toast('1 bouteille retirée du stock.') } catch (e) { toast((e as Error).message, { error: true }) } }}>{Icon.minus}</button>
-                  <button className="btn btn-line btn-icon" aria-label="Plus une bouteille" onClick={() => { store.addMovement(l.id, { sens: 'entree', type: 'Autre entrée', qty: 1 }); toast('1 bouteille ajoutée au stock.') }}>{Icon.plus}</button>
+                  <button className="btn btn-line btn-icon" aria-label="Moins une bouteille" disabled={qty <= 0} onClick={() => ajuster(l.id, -1)}>{Icon.minus}</button>
+                  <button className="btn btn-line btn-icon" aria-label="Plus une bouteille" onClick={() => ajuster(l.id, 1)}>{Icon.plus}</button>
                 </div>
               </div>
               <div className="row" style={{ marginTop: 12 }}>

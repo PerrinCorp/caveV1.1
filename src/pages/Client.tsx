@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { BoutonOuvrir, Empty, Frise, Icon, Loading, NoteBadge, NoteLegend, StatusBadge, WineVisual, colorCss } from '../components/ui'
+import { BoutonOuvrir, Empty, Frise, Icon, Loading, NoteBadge, NoteLegend, Sheet, StatusBadge, WineVisual, colorCss } from '../components/ui'
 import { TastingSheet, type DegustationANoter } from '../components/Sheets'
 import { ThemeToggle } from '../lib/theme'
 import { useAuth } from '../lib/auth'
@@ -8,6 +8,8 @@ import { useCaveCtx } from '../lib/cavectx'
 import { useAsync } from '../lib/hooks'
 import { useToast } from '../lib/toast'
 import { useOuvrir } from '../lib/ouvrir'
+import { useMouvements } from '../lib/mouvements'
+import type { Movement } from '../lib/types'
 import { COULEURS, STATUTS, couleurLabel, fmtDate, fmtEuro, fmtMillesime, mvtLabel, profil, rows, type Row } from '../lib/wine'
 import { remote, isDemo } from '../data'
 import { clearLocalCache } from '../data/store'
@@ -196,6 +198,8 @@ export function Dashboard() {
 
 export function Journal() {
   const { state, store } = useCaveCtx()
+  const { annuler } = useMouvements()
+  const [aConfirmer, setAConfirmer] = useState<Movement | null>(null)
   const [tab, setTab] = useState<'mouvements' | 'degustations'>('mouvements')
   const [type, setType] = useState('')
   const [periode, setPeriode] = useState('')
@@ -210,7 +214,9 @@ export function Journal() {
   const ouvertes = d.movements.filter((m) => m.type === 'Consommation' && !m.supprimeLe && !d.tastings.some((t) => t.movementId === m.id))
   const degustations: (DegustationANoter & { note?: number; commentaire?: string; auteur?: string })[] = [...d.tastings, ...ouvertes.map((m) => ({ movementId: m.id, lineId: m.lineId }))]
   const tasts = degustations.map((t) => ({ t, m: d.movements.find((x) => x.id === t.movementId), l: name(t.lineId) })).filter((x) => x.m && x.l && (!since || new Date(x.m.date) >= since) && (!color || x.l.couleur === color)).sort((a, b) => b.m!.date.localeCompare(a.m!.date))
-  const types = [...new Set(d.movements.map((m) => m.type))]
+  const types = [...new Set(d.movements.filter((m) => !m.supprimeLe).map((m) => m.type))]
+  // Une dégustation déjà notée disparaît avec l'ouverture annulée : on le dit avant.
+  const demanderAnnulation = (m: Movement) => (d.tastings.some((t) => t.movementId === m.id) ? setAConfirmer(m) : annuler(m.id))
 
   return (
     <div className="stack">
@@ -229,9 +235,12 @@ export function Journal() {
         moves.length === 0 ? <Empty title="Aucun mouvement">Ajoutez ou ouvrez une bouteille pour alimenter votre journal.</Empty> : (
           <div className="list small">
             {moves.map((m) => (
-              <div key={m.id} className="row-between">
+              <div key={m.id} className="mvt">
                 <span><Link to={`/ma-cave/vin/${m.lineId}`}>{name(m.lineId)?.cuvee ?? 'Vin supprimé'}</Link><br /><span className="muted xs">{fmtDate(m.date)} · {m.type}{m.aVerifier ? ' · à vérifier' : ''}</span></span>
                 <span className="num" style={{ textAlign: 'right' }}><b>{m.qty > 0 ? '+' : ''}{m.qty}</b><br /><span className="muted xs">{m.auteurRole === 'admin' ? 'Conseiller' : 'Vous'}</span></span>
+                {name(m.lineId) && !name(m.lineId)!.supprimeLe
+                  ? <button className="btn btn-line btn-sm" onClick={() => demanderAnnulation(m)} aria-label={`Annuler : ${m.type}, ${m.qty > 0 ? '+' : ''}${m.qty}, ${name(m.lineId)!.cuvee}, ${fmtDate(m.date)}`}>Annuler</button>
+                  : <span />}
               </div>
             ))}
           </div>
@@ -260,6 +269,15 @@ export function Journal() {
         </div>
       )}
       {editT && <TastingSheet store={store} tasting={editT} onClose={() => setEditT(null)} />}
+      {aConfirmer && (
+        <Sheet title="Annuler cette ouverture ?" onClose={() => setAConfirmer(null)}>
+          <div className="stack">
+            <p>{Math.abs(aConfirmer.qty) > 1 ? 'Les bouteilles reviennent' : 'La bouteille revient'} en stock, et la dégustation que vous avez notée est retirée du journal.</p>
+            <button className="btn btn-primary btn-block" onClick={() => { annuler(aConfirmer.id); setAConfirmer(null) }}>Annuler l'ouverture</button>
+            <button className="btn btn-line btn-block" onClick={() => setAConfirmer(null)}>Ne rien changer</button>
+          </div>
+        </Sheet>
+      )}
     </div>
   )
 }

@@ -80,7 +80,7 @@ export const demoRemote: Remote = {
     const log = (s.audit[clientId] ??= [])
     for (const op of ops) {
       const resume =
-        op.kind === 'movement.add' ? `${op.movement.type} de ${Math.abs(op.movement.qty)} bouteille(s)`
+        op.kind === 'movement.add' ? `${op.movement.supprimeLe ? 'Annulation : ' : ''}${op.movement.type} de ${Math.abs(op.movement.qty)} bouteille(s)`
         : op.kind === 'line.upsert' ? `Fiche vin ${op.line.domaine}, ${op.line.cuvee}`
         : op.kind === 'line.delete' ? 'Suppression d\'une fiche vin'
         : op.kind === 'tasting.upsert' ? 'Dégustation notée ou modifiée'
