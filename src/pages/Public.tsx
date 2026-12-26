@@ -24,7 +24,7 @@ function Prix({ o }: { o: Offre }) {
   )
 }
 
-const Avantages = ({ o }: { o: Offre }) => <ul className="offre-avantages">{o.avantages.map((a) => <li key={a}>{a}</li>)}</ul>
+const Avantages = ({ o }: { o: Offre }) => <ul className="offre-avantages">{o.avantages.map((a) => <li key={a.texte}>{a.texte}{a.detail && <span className="detail">{a.detail}</span>}</li>)}</ul>
 
 /** Carte d'offre de l'accueil. */
 function CarteOffre({ o }: { o: Offre }) {
@@ -267,7 +267,7 @@ export function Services() {
             <table>
               <thead><tr><th scope="col">Fonctionnalité</th>{OFFRES.map((o) => <th key={o.cle} scope="col">{o.nom}</th>)}</tr></thead>
               <tbody>{FONCTIONNALITES.map((f) => (
-                <tr key={f.cle}><th scope="row">{f.label}</th>{OFFRES.map((o) => <td key={o.cle} className={'acces-' + f.acces[o.cle]}>{ACCES_LABEL[f.acces[o.cle]]}</td>)}</tr>
+                <tr key={f.cle}><th scope="row">{f.label}{f.detail && <span className="detail">{f.detail}</span>}</th>{OFFRES.map((o) => <td key={o.cle} className={'acces-' + f.acces[o.cle]}>{ACCES_LABEL[f.acces[o.cle]]}</td>)}</tr>
               ))}</tbody>
             </table>
           </div>

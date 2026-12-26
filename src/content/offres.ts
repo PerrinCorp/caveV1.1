@@ -1,4 +1,4 @@
-import type { Abonnement } from './abonnements'
+import { CONDITIONS_INTERVENTION, type Abonnement } from './abonnements'
 
 /** Les deux abonnements : noms, prix et textes. Source unique de l'accueil, de la page Services et du formulaire de contact. */
 export interface Offre {
@@ -8,7 +8,7 @@ export interface Offre {
   prixAn: string
   accroche: string
   description: string
-  avantages: string[]
+  avantages: { texte: string; detail?: string }[]
   bouton: string
 }
 
@@ -17,7 +17,7 @@ export const OFFRES: Offre[] = [
     cle: 'digital', nom: 'Digital', prixMois: '9,99 €', prixAn: '99 €',
     accroche: 'Votre cave, toujours à jour.',
     description: 'Suivez vos bouteilles, retrouvez-les facilement et gardez votre inventaire à jour, où que vous soyez.',
-    avantages: ['Accès à votre espace personnel « Ma cave »', 'Gestion de votre cave à vin', 'Inventaire de vos bouteilles'],
+    avantages: [{ texte: 'Accès à votre espace personnel « Ma cave »' }, { texte: 'Gestion de votre cave à vin' }, { texte: 'Inventaire de vos bouteilles' }],
     bouton: 'Choisir Digital',
   },
   {
@@ -25,8 +25,10 @@ export const OFFRES: Offre[] = [
     accroche: 'Votre cave, avec un sommelier à vos côtés.',
     description: 'Tout l\'abonnement Digital, avec les conseils personnels d\'un sommelier et un accès à sa sélection de vins.',
     avantages: [
-      'Tout l\'abonnement Digital', 'Accords mets et vins personnalisés, imaginés par votre sommelier',
-      'Accès au catalogue de 3 000 références', 'Possibilité d\'intervention sur place pour l\'inventaire de votre cave',
+      { texte: 'Tout l\'abonnement Digital' },
+      { texte: 'Accords mets et vins personnalisés, imaginés par votre sommelier' },
+      { texte: 'Accès au catalogue de 3 000 références' },
+      { texte: 'Possibilité d\'intervention sur place pour l\'inventaire de votre cave', detail: CONDITIONS_INTERVENTION },
     ],
     bouton: 'Choisir Sommelier',
   },

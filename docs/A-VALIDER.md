@@ -7,13 +7,14 @@ Ce document rassemble ce qui demande votre accord : choix proposés, listes de c
 | Sujet | Ce qui est en place en attendant |
 |---|---|
 | Orthographe de l'école « AIVA » | Écrit comme dans vos instructions (`src/content/apropos.ts`) |
-| Intervention sur place : comprise ou facturée en plus, zone desservie | « Possibilité d'intervention », et « Possible » dans le comparatif, sans prix ni zone |
 | Ajout d'une bouteille par le client | Inchangé : « Ajouter un vin » et le bouton « + » de la fiche restent disponibles |
 | Température des rouges intermédiaires (12 à 16 °C) | « Température à confirmer » sur les fiches concernées |
 | Retrait des soirées dans le dashboard admin | Rien n'est retiré, voir la section 6 |
 | Photo par défaut des nouveaux vins | Automatique : cru, puis région, puis visuel neutre |
 | Abonnement de chaque client en base de données | Fonctionne en démo ; modification proposée, voir la section 5 |
 | Bouton du hero « Accéder à ma carte » | Laissé à « Accéder à ma cave », car « carte » semble être une faute de frappe |
+
+Décidé : l'intervention sur place se fait dans un rayon de 25 km autour de Liège, sur devis (`src/content/abonnements.ts`).
 
 ## 2. Accords, catalogue et conseils déjà présents chez Claire
 
