@@ -49,7 +49,7 @@ Josefin Sans (graisse 600) pour les titres et noms de vins (titre d'accueil jusq
 - **Bandeau de page** : photo plein cadre de 340 à 400 px sous un en-tête transparent.
 - **Offres** : Digital et Sommelier côte à côte, Sommelier en aplat bordeaux un peu plus haut ; prix mensuel et annuel toujours visibles ensemble.
 - **Bandeau de fiche vin** : photo de la région d'origine sous voile sombre, nom du vin en crème, photo de l'étiquette au premier plan. Statuts en variantes claires, comme sur le verre.
-- **Panneau « Bien servir »** : colonne latérale de 280 px à partir de 1200 px (catalogue, fiche vin), tiroir ouvert par le bouton « Bien servir » en dessous.
+- **Panneau « Bien servir »** : colonne latérale de 280 px à partir de 1200 px (catalogue, fiche vin), tiroir ouvert par le bouton « Bien servir » en dessous. Affiché en entier, sans défilement interne ; un seul conseil ouvert à la fois.
 - **Vue Carré** : un carré de 26 px par bouteille, couleur du vin, blocs par stade avec un filet de couleur de statut (garde, prêt, urgence, non renseigné). Sous 720 px : un carré de 48 px par référence avec le nombre.
 - **Emplacement à fournir** : filet pointillé et mention « à fournir » (`.todo`, `.placeholder`). Jamais de texte inventé à la place.
 

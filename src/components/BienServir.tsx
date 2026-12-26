@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { CONSEILS, ORDRE_TEMPERATURES, TEMPERATURES, categorieService } from '../content/service'
 import type { CaveLine } from '../lib/types'
 import { Sheet } from './ui'
@@ -25,6 +25,7 @@ export function BienServirVin({ line }: { line: CaveLine }) {
 
 /** Carte générale, identique en colonne et en tiroir : températures par catégorie, puis rubriques dépliables. */
 export function BienServirContenu() {
+  const groupe = useId() // même nom = un seul conseil ouvert à la fois
   return (
     <div className="serve">
       <section>
@@ -39,7 +40,7 @@ export function BienServirContenu() {
       <section>
         <h3>Conseils</h3>
         {CONSEILS.map((c) => (
-          <details key={c.titre}>
+          <details key={c.titre} name={groupe}>
             <summary>{c.titre}</summary>
             <ul className="small serve-points">{c.points.map((p) => <li key={p}>{p}</li>)}</ul>
           </details>
