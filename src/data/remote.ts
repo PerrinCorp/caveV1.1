@@ -1,5 +1,6 @@
+import type { Abonnement } from '../content/abonnements'
 import type {
-  Article, AuditEntry, CaveData, Client, ContactRequest, InternalNote, Op, Service, Session, SiteSettings, SoireeRequest, WineRequest,
+  Article, AuditEntry, CaveData, Client, ContactRequest, InternalNote, Op, Service, Session, SiteSettings, WineRequest,
 } from '../lib/types'
 
 export type ClientRow = Client & { bouteilles: number }
@@ -19,7 +20,8 @@ export interface Remote {
   createClient(input: { prenom: string; nom: string; email: string; telephone?: string }): Promise<Client>
   invite(clientId: string): Promise<void>
   setClientStatus(id: string, statut: Client['statut']): Promise<void>
-  setFinAcces(id: string, date: string | null): Promise<void>
+  /** Seuls les champs présents sont modifiés ; null efface. */
+  setAbonnement(id: string, patch: { abonnement?: Abonnement | null; finAcces?: string | null }): Promise<void>
   listNotes(clientId: string): Promise<InternalNote[]>
   addNote(clientId: string, texte: string): Promise<void>
   listAudit(clientId: string): Promise<AuditEntry[]>
@@ -29,10 +31,6 @@ export interface Remote {
   listArticles(includeDrafts?: boolean): Promise<Article[]>
   saveArticle(a: Partial<Article> & { titre: string }): Promise<void>
   getPage(slug: string): Promise<{ titre: string; contenu: string } | null>
-  // Soirées
-  listSoirees(clientId?: string): Promise<SoireeRequest[]>
-  createSoiree(s: Omit<SoireeRequest, 'id' | 'creeLe' | 'statut'>): Promise<void>
-  updateSoiree(id: string, patch: Partial<SoireeRequest>): Promise<void>
   // Demandes d'achat de vin
   listWineRequests(clientId?: string): Promise<WineRequest[]>
   createWineRequest(r: Omit<WineRequest, 'id' | 'creeLe' | 'statut' | 'clientNom'>): Promise<void>

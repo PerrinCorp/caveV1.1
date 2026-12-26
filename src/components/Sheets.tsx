@@ -1,17 +1,78 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import type { CaveLine, Movement, Tasting } from '../lib/types'
 import type { CaveStore } from '../data/store'
-import { MOTIFS_ENTREE, MOTIFS_SORTIE, OCCASIONS, RESSENTIS, fmtMillesime, today } from '../lib/wine'
+import { MOTIFS_ENTREE, MOTIFS_SORTIE, OCCASIONS, RESSENTIS, fmtNote, today } from '../lib/wine'
 import { useToast } from '../lib/toast'
-import { Field, Icon, Sheet } from './ui'
+import { Field, Sheet, noteBand } from './ui'
 
+const CX = 130, R = 86
+/** Point du cadran pour une note (0 et 5 en haut, sens des aiguilles d'une montre), à la distance r du centre. */
+const surCadran = (n: number, r: number) => ({ x: CX + r * Math.sin((n / 5) * 2 * Math.PI), y: CX - r * Math.cos((n / 5) * 2 * Math.PI) })
+const PERIMETRE = 2 * Math.PI * R
+
+/** Note de 0 à 5 sur un anneau gradué : on tourne pour le remplir, la note s'affiche au centre. Saisie au clavier possible dessous. */
 export function NoteInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const n = value === '' ? 3 : Number(value.replace(',', '.'))
+  const lue = value.trim() === '' ? NaN : Number(value.replace(',', '.'))
+  const notee = Number.isFinite(lue) && lue >= 0 && lue <= 5
+  const n = notee ? lue : 0
+  const b = notee ? noteBand(n) : null
+  const svg = useRef<SVGSVGElement>(null)
+  const zone = useRef<SVGCircleElement>(null)
+  const derniere = useRef<number | null>(null) // note pendant le geste, null hors geste
+  // Au doigt, un geste commencé sur l'anneau ne doit pas faire défiler le tiroir (touch-action n'agit pas sur une forme SVG ;
+  // React écoute touchstart en mode passif, d'où l'écouteur posé à la main).
+  useEffect(() => {
+    const el = zone.current!
+    const bloquer = (e: TouchEvent) => { if (e.cancelable) e.preventDefault() }
+    el.addEventListener('touchstart', bloquer, { passive: false })
+    return () => el.removeEventListener('touchstart', bloquer)
+  }, [])
+  const choisir = (v: number) => onChange(fmtNote(Math.round(Math.min(5, Math.max(0, v)) * 10) / 10))
+
+  const suivre = (e: PointerEvent) => {
+    const box = svg.current!.getBoundingClientRect()
+    const angle = Math.atan2(e.clientX - box.left - box.width / 2, box.top + box.height / 2 - e.clientY)
+    let v = ((angle + 2 * Math.PI) % (2 * Math.PI)) / (2 * Math.PI) * 5
+    // En passant par le haut, la note s'arrête à 5 (ou à 0) au lieu de sauter de l'un à l'autre.
+    const avant = derniere.current
+    if (avant != null && Math.abs(v - avant) > 2.5) v = avant > 2.5 ? 5 : 0
+    derniere.current = v
+    choisir(v)
+  }
+  const clavier = (e: KeyboardEvent) => {
+    const pas: Record<string, number> = { ArrowRight: .1, ArrowUp: .1, ArrowLeft: -.1, ArrowDown: -.1, PageUp: .5, PageDown: -.5 }
+    if (e.key in pas) choisir((notee ? n : 2.5) + pas[e.key])
+    else if (e.key === 'Home') choisir(0)
+    else if (e.key === 'End') choisir(5)
+    else return
+    e.preventDefault()
+  }
+  const poignee = surCadran(n, R)
   return (
-    <div className="note-input">
-      <input type="range" min={0} max={5} step={0.1} value={Number.isFinite(n) ? n : 3} onChange={(e) => onChange(e.target.value)} aria-label="Note de 0 à 5" />
-      <input type="text" inputMode="decimal" value={value} placeholder="Ex. 4,3" aria-label="Note au clavier"
-        onChange={(e) => onChange(e.target.value)} />
+    <div className="note-input" style={{ ['--c' as string]: b?.css ?? 'var(--text-2)' }}>
+      <div className="note-anneau" role="slider" tabIndex={0} aria-label="Note de 0 à 5" aria-valuemin={0} aria-valuemax={5} aria-valuenow={notee ? n : undefined}
+        aria-valuetext={b ? `${fmtNote(n)} sur 5, ${b.label.toLowerCase()}` : 'Pas encore noté'} onKeyDown={clavier}>
+        <svg ref={svg} viewBox="0 0 260 260" width="100%" height="100%" aria-hidden="true">
+          <circle className="piste" cx={CX} cy={CX} r={R} />
+          {notee && <circle className="rempli" cx={CX} cy={CX} r={R} transform={`rotate(-90 ${CX} ${CX})`} strokeDasharray={`${(n / 5) * PERIMETRE} ${PERIMETRE}`} />}
+          {Array.from({ length: 50 }, (_, i) => {
+            const v = i / 10, a = surCadran(v, 103), z = surCadran(v, i % 10 === 0 ? 111 : i % 5 === 0 ? 108 : 105.5)
+            return <line key={i} className={i % 10 === 0 ? 'fort' : undefined} x1={a.x} y1={a.y} x2={z.x} y2={z.y} />
+          })}
+          {[1, 2, 3, 4, 5].map((v) => { const c = surCadran(v, 121); return <text key={v} x={c.x} y={c.y}>{v}</text> })}
+          <circle className="poignee" cx={poignee.x} cy={poignee.y} r={17} />
+          {/* Zone sensible : l'anneau seulement, plus large que ce qu'on voit. Le reste laisse défiler la page. */}
+          <circle ref={zone} className="zone" cx={CX} cy={CX} r={R}
+            onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); derniere.current = null; suivre(e) }}
+            onPointerMove={(e) => { if (derniere.current != null) suivre(e) }}
+            onPointerUp={() => { derniere.current = null }} onPointerCancel={() => { derniere.current = null }} />
+        </svg>
+        <div className="note-centre" aria-hidden="true">
+          <span className="note-chiffre num">{notee ? fmtNote(n) : '?'}</span>
+          <span className="small">{b ? b.label : 'Tournez l\'anneau'}</span>
+        </div>
+      </div>
+      <input type="text" inputMode="decimal" value={value} placeholder="Ex. 4,3" aria-label="Note au clavier" onChange={(e) => onChange(e.target.value)} />
     </div>
   )
 }
@@ -23,61 +84,6 @@ const parseNote = (v: string): { note?: number; error?: string } => {
   return { note: n }
 }
 
-/** "J'ouvre une bouteille" : validation en un geste, note et commentaire facultatifs. */
-export function OpenSheet({ store, line, stock, onClose }: { store: CaveStore; line: CaveLine; stock: number; onClose: () => void }) {
-  const toast = useToast()
-  const [qty, setQty] = useState(1)
-  const [date, setDate] = useState(today())
-  const [noter, setNoter] = useState(false)
-  const [note, setNote] = useState('')
-  const [comment, setComment] = useState('')
-  const [plat, setPlat] = useState('')
-  const [occasion, setOccasion] = useState('')
-  const [ressenti, setRessenti] = useState('')
-  const [err, setErr] = useState<string | null>(null)
-
-  const go = () => {
-    const pn = parseNote(note)
-    if (pn.error) { setErr(pn.error); setNoter(true); return }
-    try {
-      const r = store.openBottle(line.id, qty, date, {
-        note: pn.note, commentaire: comment.trim() || undefined, plat: plat.trim() || undefined,
-        occasion: (occasion || undefined) as Tasting['occasion'], ressenti: (ressenti || undefined) as Tasting['ressenti'],
-      })
-      onClose()
-      toast(`${qty} bouteille${qty > 1 ? 's' : ''} ouverte${qty > 1 ? 's' : ''} : ${line.cuvee}.`, { action: { label: 'Annuler', run: () => store.undoMovement(r.movementId) } })
-    } catch (e) { setErr((e as Error).message) }
-  }
-
-  return (
-    <Sheet title="J'ouvre une bouteille" onClose={onClose}>
-      <div className="stack">
-        <div><div className="display" style={{ fontSize: 20 }}>{line.cuvee}</div><div className="small muted">{line.domaine} · {fmtMillesime(line.millesime)} · {stock} en stock</div></div>
-        <div className="stepper">
-          <button className="btn btn-line btn-icon" onClick={() => setQty(Math.max(1, qty - 1))} aria-label="Moins une bouteille">{Icon.minus}</button>
-          <output aria-live="polite">{qty}</output>
-          <button className="btn btn-line btn-icon" onClick={() => setQty(Math.min(Math.max(stock, 1), qty + 1))} aria-label="Plus une bouteille">{Icon.plus}</button>
-          <input type="date" value={date} max={today()} onChange={(e) => setDate(e.target.value)} aria-label="Date" style={{ marginLeft: 'auto', width: 'auto' }} />
-        </div>
-        {err && <p role="alert" style={{ color: 'var(--danger)', fontWeight: 600, margin: 0 }}>{err}</p>}
-        <button className="btn btn-primary btn-block" onClick={go}>Valider l'ouverture</button>
-        <button className="btn btn-line btn-block" aria-expanded={noter} onClick={() => setNoter(!noter)}>{noter ? 'Masquer la note' : 'Noter et commenter'}</button>
-        {noter && (
-          <div className="form-grid">
-            <Field label="Note sur 5"><NoteInput value={note} onChange={setNote} /></Field>
-            <Field label="Commentaire de dégustation"><textarea value={comment} onChange={(e) => setComment(e.target.value)} /></Field>
-            <Field label="Plat servi"><input type="text" value={plat} onChange={(e) => setPlat(e.target.value)} /></Field>
-            <div className="form-grid two">
-              <Field label="Occasion"><select value={occasion} onChange={(e) => setOccasion(e.target.value)}><option value="">Non précisée</option>{OCCASIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></Field>
-              <Field label="Ressenti sur la maturité"><select value={ressenti} onChange={(e) => setRessenti(e.target.value)}><option value="">Non précisé</option>{RESSENTIS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}</select></Field>
-            </div>
-          </div>
-        )}
-      </div>
-    </Sheet>
-  )
-}
-
 /** Entrée, autre sortie ou correction d'inventaire (5.6). */
 export function MovementSheet({ store, line, stock, onClose }: { store: CaveStore; line: CaveLine; stock: number; onClose: () => void }) {
   const toast = useToast()
@@ -87,7 +93,7 @@ export function MovementSheet({ store, line, stock, onClose }: { store: CaveStor
   const [date, setDate] = useState(today())
   const [motif, setMotif] = useState('')
   const [err, setErr] = useState<string | null>(null)
-  const types = sens === 'entree' ? MOTIFS_ENTREE : sens === 'sortie' ? MOTIFS_SORTIE.filter((m) => m !== 'Consommation') : ['Correction d\'inventaire']
+  const types = sens === 'entree' ? MOTIFS_ENTREE : sens === 'sortie' ? MOTIFS_SORTIE : ['Correction d\'inventaire']
   const choose = (s: Movement['sens']) => { setSens(s); setType(s === 'entree' ? 'Achat' : s === 'sortie' ? 'Cadeau offert' : 'Correction d\'inventaire') }
 
   const go = () => {
@@ -121,7 +127,10 @@ export function MovementSheet({ store, line, stock, onClose }: { store: CaveStor
   )
 }
 
-export function TastingSheet({ store, tasting, onClose }: { store: CaveStore; tasting: Tasting; onClose: () => void }) {
+/** Une dégustation à noter : déjà enregistrée, ou à créer pour une bouteille ouverte. */
+export type DegustationANoter = Partial<Tasting> & Pick<Tasting, 'movementId' | 'lineId'>
+
+export function TastingSheet({ store, tasting, onClose }: { store: CaveStore; tasting: DegustationANoter; onClose: () => void }) {
   const [note, setNote] = useState(tasting.note != null ? String(tasting.note).replace('.', ',') : '')
   const [comment, setComment] = useState(tasting.commentaire ?? '')
   const [plat, setPlat] = useState(tasting.plat ?? '')

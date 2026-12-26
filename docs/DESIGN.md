@@ -8,7 +8,7 @@
 
 ## Direction
 
-Photos de cave plein cadre, assombries par un voile lie-de-vin, grand titre serif crème. Le site public alterne bandeaux photo sombres et sections claires (craie, papier). L'espace client reste clair et dense : la photo n'y apparaît qu'en bandeau d'accueil et sur les cartes de vin.
+Photos de cave plein cadre, assombries par un voile lie-de-vin, grand titre serif crème. Le site public alterne bandeaux photo sombres et sections claires (craie, papier). L'espace client a ses propres couleurs (voir plus bas) : aplats bordeaux, cartes blanches, photos des vignobles sur l'aperçu, les cartes et la fiche.
 
 ## Couleurs
 
@@ -18,11 +18,24 @@ Photos de cave plein cadre, assombries par un voile lie-de-vin, grand titre seri
 | Texte | Ardoise #1E2A2D, secondaire #4B5A5E |
 | Primaire | Lie #5A1627 |
 | Sur photo | Crème #F3EEE4, crème atténuée 78 % |
-| Accent rare | Laiton clair #D9B968 (tarifs, « Ce soir, ouvrez ») |
+| Accent rare | Laiton clair #D9B968 (anneau de focus, lueur de l'accueil) |
 | Voile photo | dégradé #120A0D de 92 % à 18 % |
 | Verre | #1E1418 à 42 %, flou 18 px, filet blanc 16 % |
 
 Statuts (annexe D), texte AA vérifié : urgence #A12828, rapidement #954A00, apogée #6B3FA0, prêt #236A32, garde #2C5F9E. Sur verre sombre : variantes claires (#FF9A9A, #F0A24B, #C9B0F0, #8FDA9E, #9CC2F5).
+
+### Espace client « Ma cave »
+
+Couleurs propres à l'espace client, définies en variables dans `src/styles/espace.css` sous `[data-espace='client']`. Elles ne touchent ni le site public ni le dashboard.
+
+| Rôle | Valeur |
+|---|---|
+| Titres, boutons | #6E1428 |
+| Aplats : navigation, aperçu, chiffres | #3D0A17 |
+| Fonds doux | #F3E1E4 |
+| Page, cartes, texte | #FDFAF8, #FFFFFF, #171213 |
+
+Zones sombres et claires alternées. Les erreurs ont une icône et un texte, et se distinguent du bordeaux. Une version sombre existe pour chaque rôle.
 
 ## Typographie
 
@@ -30,14 +43,16 @@ Josefin Sans (graisse 600) pour les titres et noms de vins (titre d'accueil jusq
 
 ## Composants
 
-- **Panneau en verre** : un seul par écran, toujours posé sur une photo (frise de l'accueil, soirées, « Ce soir, ouvrez »). Jamais sur fond uni.
-- **Tuile photo** : services et formules de soirée, texte en bas sur voile.
+- **Panneau en verre** : un seul par écran, toujours posé sur une photo (frise de l'accueil). Jamais sur fond uni.
 - **Carte d'article** : photo 16:10 choisie selon la catégorie.
-- **Carte de vin** : photo de l'étiquette si elle existe, sinon photo de verre selon la couleur.
+- **Carte de vin** : un seul composant (`WineCard`), zones de hauteur fixe dans le même ordre : photo, nom (2 lignes), producteur et millésime (2 lignes), badge, frise, années, note, bouton. Photo de l'étiquette, sinon cru, région ou verre.
 - **Bandeau de page** : photo plein cadre de 340 à 400 px sous un en-tête transparent.
-- **Offres** : l'abonnement en grande tuile photo ; toute autre offre en ligne secondaire sur fond papier (« Option, sur demande »), jamais en tuile de même niveau.
+- **Offres** : Digital et Sommelier côte à côte, Sommelier en aplat bordeaux un peu plus haut ; prix mensuel et annuel toujours visibles ensemble.
 - **Bandeau de fiche vin** : photo de la région d'origine sous voile sombre, nom du vin en crème, photo de l'étiquette au premier plan. Statuts en variantes claires, comme sur le verre.
-- **Panneau « Bien servir »** : colonne latérale de 280 px à partir de 1200 px (catalogue, fiche vin), tiroir ouvert par le bouton « Bien servir » en dessous.
+- **Panneau « Bien servir »** : colonne latérale de 280 px à partir de 1200 px (catalogue, fiche vin), tiroir ouvert par le bouton « Bien servir » en dessous. Affiché en entier, sans défilement interne ; un seul conseil ouvert à la fois.
+- **Messages** : un seul à la fois, en couleurs inversées, avec « Annuler » quand c'est possible. 4 à 8 s, délai suspendu quand la souris bouge dessus.
+- **Journal** : chaque mouvement peut être annulé, puis rétabli. Les clics rapprochés sur + ou − (moins de 5 min, même vin, même sens) forment une seule ligne.
+- **Note d'une dégustation** : anneau gradué de 0 à 5, rempli en tournant, à la couleur du barème ; la note au centre ; saisie au clavier dessous.
 - **Vue Carré** : un carré de 26 px par bouteille, couleur du vin, blocs par stade avec un filet de couleur de statut (garde, prêt, urgence, non renseigné). Sous 720 px : un carré de 48 px par référence avec le nombre.
 - **Emplacement à fournir** : filet pointillé et mention « à fournir » (`.todo`, `.placeholder`). Jamais de texte inventé à la place.
 
@@ -52,7 +67,7 @@ Josefin Sans (graisse 600) pour les titres et noms de vins (titre d'accueil jusq
 
 ## Photos
 
-Unsplash (licence Unsplash) pour les photos d'ambiance ; photos de région : Wikimedia Commons en CC0 ou domaine public. Fichiers WebP en deux tailles dans `public/photos/`, crédits dans `public/photos/CREDITS.md` et sur `/legal/credits-photos`. Aucune photo de personne ne représente Benjamin : le portrait et les photos de soirées réelles restent des emplacements marqués.
+Unsplash (licence Unsplash) pour les photos d'ambiance ; photos de vignobles (bandeau de la fiche d'un vin) : Wikimedia Commons, licence vérifiée fichier par fichier ; bouteilles et verres des cartes : Flickr, CC BY 2.0. Fichiers WebP en deux tailles dans `public/photos/`, crédits dans `public/photos/CREDITS.md` et sur `/legal/credits-photos`. Aucune photo de personne ne représente Benjamin : le portrait reste un visuel d'attente.
 
 ## Défauts interdits
 

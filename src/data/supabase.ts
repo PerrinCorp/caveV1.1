@@ -1,7 +1,8 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js'
+import { categorieCorrigee } from '../content/articles'
 import type {
   Article, AuditEntry, CaveData, CaveLine, Client, Comment, ContactRequest, InternalNote, Movement, Op, Service, Session,
-  SiteSettings, SoireeRequest, Tasting, WineRequest,
+  SiteSettings, Tasting, WineRequest,
 } from '../lib/types'
 import { slugify, type ClientRow, type Remote } from './remote'
 
@@ -50,13 +51,7 @@ const toComment = (r: any): Comment => ({
 })
 const toClient = (r: any, statut: Client['statut']): Client => ({
   id: r.id, email: r.email, prenom: r.prenom, nom: r.nom, telephone: r.telephone ?? undefined, statut,
-  etiquettes: r.etiquettes ?? [], creeLe: r.created_at, finAcces: r.fin_acces ?? undefined,
-})
-const toSoiree = (r: any): SoireeRequest => ({
-  id: r.id, clientId: r.client_id, clientNom: r.clients ? `${r.clients.prenom} ${r.clients.nom}` : undefined,
-  dateSouhaitee: r.date_souhaitee ?? undefined, invites: r.invites ?? undefined, typeSoiree: r.type_soiree ?? undefined,
-  menu: r.menu ?? undefined, budgetVins: r.budget_vins ?? undefined, utiliserCave: r.utiliser_cave, remarques: r.remarques ?? undefined,
-  statut: r.statut, referenceDevis: r.reference_devis ?? undefined, creeLe: r.created_at,
+  etiquettes: r.etiquettes ?? [], creeLe: r.created_at, finAcces: r.fin_acces ?? undefined, abonnement: r.abonnement ?? undefined,
 })
 const toWineRequest = (r: any): WineRequest => ({
   id: r.id, clientId: r.client_id, clientNom: r.clients ? `${r.clients.prenom} ${r.clients.nom}` : undefined, budget: r.budget,
@@ -69,7 +64,7 @@ const toService = (r: any): Service => ({
   misEnAvant: r.mis_en_avant, visible: r.visible,
 })
 const toArticle = (r: any): Article => ({
-  id: r.id, slug: r.slug, titre: r.titre, extrait: r.extrait, contenu: r.contenu, categorie: r.categorie, statut: r.statut, publieLe: r.publie_le ?? undefined,
+  id: r.id, slug: r.slug, titre: r.titre, extrait: r.extrait, contenu: r.contenu, categorie: categorieCorrigee(r.categorie), statut: r.statut, publieLe: r.publie_le ?? undefined,
 })
 
 async function sessionFrom(userId: string, email: string): Promise<Session> {
@@ -209,8 +204,11 @@ export const supabaseRemote: Remote = {
     const { data: c } = await db().from('clients').select('user_id').eq('id', id).single()
     if (c?.user_id) fail((await db().from('profiles').update({ statut }).eq('id', c.user_id)).error)
   },
-  async setFinAcces(id, date) {
-    fail((await db().from('clients').update({ fin_acces: date || null }).eq('id', id)).error)
+  async setAbonnement(id, p) {
+    const patch: Record<string, unknown> = {}
+    if (p.abonnement !== undefined) patch.abonnement = p.abonnement
+    if (p.finAcces !== undefined) patch.fin_acces = p.finAcces
+    fail((await db().from('clients').update(patch).eq('id', id)).error)
   },
   async listNotes(clientId) {
     const { data, error } = await db().from('internal_notes').select('*').eq('client_id', clientId).order('created_at', { ascending: false })
@@ -262,26 +260,6 @@ export const supabaseRemote: Remote = {
   async getPage(slug) {
     const { data } = await db().from('site_pages').select('titre, contenu').eq('slug', slug).maybeSingle()
     return data ?? null
-  },
-
-  async listSoirees(clientId) {
-    let q = db().from('soiree_requests').select('*, clients(prenom, nom)').order('created_at', { ascending: false })
-    if (clientId) q = q.eq('client_id', clientId)
-    const { data, error } = await q
-    fail(error)
-    return (data ?? []).map(toSoiree)
-  },
-  async createSoiree(s) {
-    fail((await db().from('soiree_requests').insert({
-      client_id: s.clientId, date_souhaitee: s.dateSouhaitee || null, invites: s.invites ?? null, type_soiree: s.typeSoiree ?? null,
-      menu: s.menu ?? null, budget_vins: s.budgetVins ?? null, utiliser_cave: s.utiliserCave, remarques: s.remarques ?? null,
-    })).error)
-  },
-  async updateSoiree(id, p) {
-    const patch: Record<string, unknown> = {}
-    if (p.statut) patch.statut = p.statut
-    if (p.referenceDevis !== undefined) patch.reference_devis = p.referenceDevis
-    fail((await db().from('soiree_requests').update(patch).eq('id', id)).error)
   },
 
   async listWineRequests(clientId) {

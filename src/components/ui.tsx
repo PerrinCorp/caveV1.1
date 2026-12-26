@@ -2,28 +2,15 @@ import { Children, cloneElement, isValidElement, useEffect, useId, useRef, type 
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import type { CaveLine, Couleur } from '../lib/types'
-import { Photo, winePhoto } from '../lib/photos'
-import { COULEURS, STATUTS, currentYear, estJeune, fmtFormat, fmtMillesime, fmtNote, type Row, type StatutKey } from '../lib/wine'
+import { Icon } from './icons'
+import { Photo } from '../lib/photos'
+import { altCarte } from '../lib/photosCartes'
+import { usePhotoCarte } from '../lib/cavectx'
+import { COULEURS, STATUTS, couleurLabel, currentYear, estJeune, fmtFormat, fmtMillesime, fmtNote, type Row, type StatutKey } from '../lib/wine'
 
 export const colorCss = (c: Couleur) => COULEURS.find((x) => x.value === c)?.css ?? 'var(--vin-rouge)'
 
-const P = { fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round' } as const
-export const Icon = {
-  home: <svg viewBox="0 0 24 24" {...P}><path d="M4 11l8-7 8 7v9a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z" /></svg>,
-  cave: <svg viewBox="0 0 24 24" {...P}><rect x="4" y="3" width="16" height="18" rx="2" /><path d="M4 9h16M4 15h16M9 3v18M15 3v18" /></svg>,
-  journal: <svg viewBox="0 0 24 24" {...P}><path d="M6 3h11a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H6z" /><path d="M6 3v18M10 8h5M10 12h5" /></svg>,
-  soiree: <svg viewBox="0 0 24 24" {...P}><path d="M8 3h8l-1 7a3 3 0 0 1-6 0zM12 13v8M8 21h8" /></svg>,
-  profil: <svg viewBox="0 0 24 24" {...P}><circle cx="12" cy="8" r="4" /><path d="M4 21a8 8 0 0 1 16 0" /></svg>,
-  bottle: <svg viewBox="0 0 24 24" {...P}><path d="M10 2h4v5c0 1.5 3 3 3 6v7a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-7c0-3 3-4.5 3-6z" /><path d="M7 14h10" /></svg>,
-  plus: <svg viewBox="0 0 24 24" {...P}><path d="M12 5v14M5 12h14" /></svg>,
-  minus: <svg viewBox="0 0 24 24" {...P}><path d="M5 12h14" /></svg>,
-  search: <svg viewBox="0 0 24 24" {...P}><circle cx="11" cy="11" r="7" /><path d="M20 20l-4-4" /></svg>,
-  back: <svg viewBox="0 0 24 24" {...P}><path d="M15 5l-7 7 7 7" /></svg>,
-  menu: <svg viewBox="0 0 24 24" {...P}><path d="M4 7h16M4 12h16M4 17h16" /></svg>,
-  star: <svg viewBox="0 0 24 24" {...P}><path d="M12 3l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-3-5.4 3 1.1-6L3.2 9.4l6.1-.8z" /></svg>,
-  close: <svg viewBox="0 0 24 24" {...P}><path d="M6 6l12 12M18 6L6 18" /></svg>,
-  edit: <svg viewBox="0 0 24 24" {...P}><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></svg>,
-}
+export { Icon }
 
 /** Barème des notes sur 5 : la couleur double le chiffre, jamais seule (le libellé est lu et visible au survol). */
 export const NOTE_BANDS = [
@@ -53,102 +40,94 @@ export function NoteLegend() {
   )
 }
 
-export function StatusBadge({ st }: { st: StatutKey }) {
+export function StatusBadge({ st, label }: { st: StatutKey; label?: string }) {
   const s = STATUTS[st]
-  return <span className="badge" style={{ ['--c' as string]: s.css }}>{s.label}</span>
+  return <span className="badge" style={{ ['--c' as string]: s.css }}>{label ?? s.label}</span>
 }
 
-/** La frise : fenêtre de dégustation du vin, avec l'année en cours repérée. Objet signature de l'application. */
+/** Année inconnue, au même endroit et sur une seule ligne que les autres. */
+const annee = (y: number | undefined) => y ?? 'À définir'
+
+/**
+ * La frise : fenêtre de dégustation du vin, avec l'année en cours repérée. Objet signature de l'application.
+ * Même format pour tous les vins : année de début à gauche, année de fin à droite, sur une ligne.
+ */
 export function Frise({ line, big = false }: { line: Pick<CaveLine, 'debut' | 'fin' | 'apogeeDebut' | 'apogeeFin' | 'couleur'> & Partial<Pick<CaveLine, 'garde'>>; big?: boolean }) {
   const A = currentYear()
-  if (line.debut == null) {
-    return <div className="xs muted">Période idéale non renseignée</div>
-  }
-  if (estJeune(line) && line.fin != null) return <FriseJeune line={line} big={big} />
-  const open = line.fin == null
-  const lo = Math.min(line.debut, A) - 1
-  const hi = Math.max(line.fin ?? line.debut + 9, A, line.apogeeFin ?? 0) + 2
+  const { debut, fin } = line
+  const jeune = estJeune(line)
+  const apogee = !jeune && line.apogeeDebut != null && line.apogeeFin != null ? { de: line.apogeeDebut, a: line.apogeeFin } : null
+  const lo = Math.min(debut ?? A, A) - 1
+  const hi = Math.max(fin ?? (debut ?? A) + 9, A, apogee?.a ?? 0) + 2
   const pct = (y: number) => ((y - lo) / (hi - lo)) * 100
-  const start = pct(line.debut)
-  const end = open ? 100 : pct(line.fin! + 1)
-  const label = `Période idéale de ${line.debut} à ${open ? 'sans limite connue' : line.fin}${line.apogeeDebut != null ? `, apogée de ${line.apogeeDebut} à ${line.apogeeFin}` : ''}. Année en cours : ${A}.`
+  const label = debut == null
+    ? `Période idéale non renseignée${fin != null ? `, à ouvrir avant ${fin}` : ''}. Année en cours : ${A}.`
+    : `${jeune ? 'Vin à ouvrir jeune, période' : 'Période'} idéale de ${debut} à ${fin ?? 'sans limite connue'}${apogee ? `, apogée de ${apogee.de} à ${apogee.a}` : ''}. Année en cours : ${A}.`
   return (
     <div className={'frise' + (big ? ' big' : '')} role="img" aria-label={label} style={{ ['--c' as string]: colorCss(line.couleur) }}>
       <div className="frise-rail">
-      <div className="frise-track">
-        <div className={'frise-band' + (open ? ' open' : '')} style={{ left: `${start}%`, width: `${end - start}%` }} />
-        {line.apogeeDebut != null && line.apogeeFin != null && (
-          <div className="frise-peak" style={{ left: `${pct(line.apogeeDebut)}%`, width: `${pct(line.apogeeFin + 1) - pct(line.apogeeDebut)}%` }} />
-        )}
-      </div>
-      <div className="frise-now" style={{ left: `calc(${pct(A + 0.5)}% - 1.5px)` }} />
-      </div>
-      <div className="frise-years num">
-        <span>{line.debut}</span>
-        {line.apogeeDebut != null && big && <span>Apogée {line.apogeeDebut} à {line.apogeeFin}</span>}
-        <span>{open ? 'ouverte' : line.fin}</span>
-      </div>
-    </div>
-  )
-}
-
-/** Vin à boire jeune : pas de zone d'apogée, une limite. */
-function FriseJeune({ line, big }: { line: Pick<CaveLine, 'debut' | 'fin' | 'couleur'>; big: boolean }) {
-  const A = currentYear()
-  const debut = line.debut!, fin = line.fin!
-  const lo = Math.min(debut, A) - 1
-  const hi = Math.max(fin, A) + 2
-  const pct = (y: number) => ((y - lo) / (hi - lo)) * 100
-  const label = `À boire jeune, de ${debut} à ${fin}. À boire avant ${fin}. Année en cours : ${A}.`
-  return (
-    <div className={'frise jeune' + (big ? ' big' : '')} role="img" aria-label={label} style={{ ['--c' as string]: colorCss(line.couleur) }}>
-      <div className="frise-rail">
         <div className="frise-track">
-          <div className="frise-band" style={{ left: `${pct(debut)}%`, width: `${pct(fin + 1) - pct(debut)}%` }} />
+          {debut != null && <div className={'frise-band' + (fin == null ? ' open' : '')} style={{ left: `${pct(debut)}%`, width: `${(fin == null ? 100 : pct(fin + 1)) - pct(debut)}%` }} />}
+          {debut != null && apogee && <div className="frise-peak" style={{ left: `${pct(apogee.de)}%`, width: `${pct(apogee.a + 1) - pct(apogee.de)}%` }} />}
         </div>
         <div className="frise-now" style={{ left: `calc(${pct(A + 0.5)}% - 1.5px)` }} />
       </div>
       <div className="frise-years num">
-        <span>{debut}</span>
-        <span>À boire avant {fin}</span>
+        <span>{annee(debut)}</span>
+        {apogee && big && <span>Apogée {apogee.de} à {apogee.a}</span>}
+        <span>{annee(fin)}</span>
       </div>
     </div>
   )
 }
 
-export function WineVisual({ line, sizes = '(min-width: 1000px) 20vw, 50vw' }: { line: Pick<CaveLine, 'id' | 'photo' | 'couleur' | 'cuvee'>; sizes?: string }) {
+/** Image d'un vin : son étiquette si elle existe, sinon une bouteille ou un verre de sa couleur. */
+export function WineVisual({ line, sizes = '(min-width: 1000px) 20vw, 50vw' }: { line: CaveLine; sizes?: string }) {
+  const k = usePhotoCarte(line)
   return (
     <div className={'wine-visual' + (line.photo ? '' : ' default')} style={{ ['--c' as string]: colorCss(line.couleur) }}>
       {line.photo
         ? <img src={line.photo} alt={`Étiquette de ${line.cuvee}`} loading="lazy" />
-        : <Photo k={winePhoto(line.couleur, line.id)} sizes={sizes} />}
+        : <Photo k={k} alt={altCarte(k)} sizes={sizes} />}
     </div>
   )
 }
 
-export function WineCard({ row, to, onOpen }: { row: Row; to: string; onOpen: (r: Row) => void }) {
-  const { line: l, qty, st, note } = row
+/** Bouton « J'ouvre » : un clic, une bouteille. Reste focalisable pendant l'enregistrement. */
+export function BoutonOuvrir({ row, onOpen, busy, className = 'btn btn-line', children = 'J\'ouvre' }: { row: Row; onOpen: (lineId: string) => void; busy: boolean; className?: string; children?: ReactNode }) {
   return (
-    <article className={'wine' + (qty <= 0 ? ' out' : '')}>
-      <Link to={to} className="wine-link" aria-label={`${l.cuvee}, ${l.domaine}, ${fmtMillesime(l.millesime)}`}>
-        <div style={{ position: 'relative' }}>
+    <button className={className} disabled={row.qty <= 0} aria-disabled={busy || undefined} aria-busy={busy || undefined}
+      onClick={() => { if (!busy) onOpen(row.line.id) }} aria-label={`J'ouvre une bouteille de ${row.line.cuvee}`}>{children}</button>
+  )
+}
+
+/**
+ * Carte de vin, la seule de la grille. Chaque zone a une hauteur fixe (voir .wine-body) : photo, nom (2 lignes),
+ * producteur et millésime (2 lignes), badge, frise et années, note, bouton. Un texte trop long est coupé par « … » ;
+ * le texte complet reste dans le lien (lecteurs d'écran), au survol et sur la fiche.
+ */
+export function WineCard({ row, to, onOpen, busy }: { row: Row; to: string; onOpen: (lineId: string) => void; busy: boolean }) {
+  const { line: l, qty, st, note } = row
+  const format = l.formatCl !== 75 ? fmtFormat(l.formatCl) : ''
+  const complet = [l.cuvee, l.domaine, fmtMillesime(l.millesime), format].filter(Boolean).join(', ')
+  return (
+    <article className={'wine' + (qty <= 0 ? ' out' : '')} style={{ ['--c' as string]: colorCss(l.couleur) }}>
+      <Link to={to} className="wine-link" title={complet} aria-label={`${complet}. ${couleurLabel(l.couleur)}. ${STATUTS[st].label}. ${qty} bouteille${qty > 1 ? 's' : ''}. ${note == null ? 'Pas encore noté' : `Note ${fmtNote(note)} sur 5`}.`}>
+        <div className="wine-top">
           <WineVisual line={l} />
-          <span className="wine-qty" aria-label={`${qty} bouteille${qty > 1 ? 's' : ''}`}>{qty}</span>
+          <span className="wine-qty">{qty}</span>
           {l.origine === 'conseiller' && <span className="wine-by">Conseiller</span>}
+          <span className="wine-type"><span className="dot" style={{ background: colorCss(l.couleur) }} />{couleurLabel(l.couleur)}</span>
         </div>
         <div className="wine-body">
           <div className="wine-name">{l.cuvee}</div>
-          <div className="wine-sub"><span className="dot" style={{ background: colorCss(l.couleur), marginRight: 6, verticalAlign: 'baseline' }} aria-hidden="true" />{l.domaine} · {fmtMillesime(l.millesime)}{l.formatCl !== 75 ? ` · ${fmtFormat(l.formatCl)}` : ''}</div>
-          <div><StatusBadge st={st} /></div>
+          <div className="wine-sub"><span>{l.domaine}</span><b className="num">{fmtMillesime(l.millesime)}{format && ` · ${format}`}</b></div>
+          <div className="wine-badge"><StatusBadge st={st} /></div>
           <Frise line={l} />
-          <div className="wine-sub">{note == null ? 'Pas encore noté' : `Note ${fmtNote(note)} sur 5`}</div>
+          <div className="wine-note">{note == null ? 'Pas encore noté' : `Note ${fmtNote(note)} sur 5`}</div>
         </div>
       </Link>
-      <div className="wine-actions">
-        <button className="btn btn-line wine-open" disabled={qty <= 0} onClick={() => onOpen(row)} aria-label={`J'ouvre une bouteille de ${l.cuvee}`}>
-          {Icon.minus} J'ouvre
-        </button>
-      </div>
+      <div className="wine-actions"><BoutonOuvrir row={row} onOpen={onOpen} busy={busy} className="btn btn-line wine-open" /></div>
     </article>
   )
 }
@@ -176,7 +155,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     const root = document.getElementById('root')
     openSheets++
     root?.setAttribute('inert', '')
-    const first = ref.current?.querySelector<HTMLElement>('input, select, textarea, button:not([aria-label="Fermer"]), [href]')
+    const first = ref.current?.querySelector<HTMLElement>('[role="slider"], input, select, textarea, button:not([aria-label="Fermer"]), [href]')
     ;(first ?? ref.current)?.focus()
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); closeRef.current() } }
     const el = ref.current

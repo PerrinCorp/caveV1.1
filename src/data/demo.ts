@@ -1,8 +1,8 @@
-import type { Article, AuditEntry, CaveData, Client, ContactRequest, InternalNote, Op, Service, Session, SiteSettings, SoireeRequest, WineRequest } from '../lib/types'
+import type { Article, AuditEntry, CaveData, Client, ContactRequest, InternalNote, Op, Service, Session, SiteSettings, WineRequest } from '../lib/types'
 import { slugify, type ClientRow, type Remote } from './remote'
 import { applyOps } from './apply'
 import { quantiteOf, today } from '../lib/wine'
-import { ADMIN_ID, CLAIRE, legalPages, seedArticles, seedCave, seedClients, seedContacts, seedNotes, seedServices, seedSettings, seedSoirees, seedWineRequests } from './seed'
+import { ADMIN_ID, CLAIRE, legalPages, seedArticles, seedCave, seedClients, seedContacts, seedNotes, seedServices, seedSettings, seedWineRequests } from './seed'
 
 interface ServerState {
   clients: Client[]
@@ -11,13 +11,12 @@ interface ServerState {
   audit: Record<string, AuditEntry[]>
   services: Service[]
   articles: Article[]
-  soirees: SoireeRequest[]
   contacts: ContactRequest[]
   wineRequests: WineRequest[]
   settings: SiteSettings
 }
 
-const KEY = 'cave-demo-v2' // v2 : offres et données du feedback de décembre 2026
+const KEY = 'cave-demo-v3' // v3 : abonnement par client, cave de démonstration complétée, plus de soirées
 const SESSION_KEY = 'cave-demo-session'
 
 const personas: Record<string, Session> = {
@@ -42,7 +41,7 @@ function load(): ServerState {
   } catch { /* ignore */ }
   const s: ServerState = {
     clients: seedClients(), caves: { [CLAIRE]: seedCave() }, notes: seedNotes(), audit: {},
-    services: seedServices(), articles: seedArticles(), soirees: seedSoirees(), contacts: seedContacts(),
+    services: seedServices(), articles: seedArticles(), contacts: seedContacts(),
     wineRequests: seedWineRequests(), settings: seedSettings(),
   }
   save(s)
@@ -81,7 +80,7 @@ export const demoRemote: Remote = {
     const log = (s.audit[clientId] ??= [])
     for (const op of ops) {
       const resume =
-        op.kind === 'movement.add' ? `${op.movement.type} de ${Math.abs(op.movement.qty)} bouteille(s)`
+        op.kind === 'movement.add' ? `${op.movement.supprimeLe ? 'Annulation : ' : ''}${op.movement.type} de ${Math.abs(op.movement.qty)} bouteille(s)`
         : op.kind === 'line.upsert' ? `Fiche vin ${op.line.domaine}, ${op.line.cuvee}`
         : op.kind === 'line.delete' ? 'Suppression d\'une fiche vin'
         : op.kind === 'tasting.upsert' ? 'Dégustation notée ou modifiée'
@@ -121,10 +120,11 @@ export const demoRemote: Remote = {
     if (c) c.statut = statut
     save(s)
   },
-  async setFinAcces(id, date) {
+  async setAbonnement(id, patch) {
     const s = load()
     const c = s.clients.find((x) => x.id === id)
-    if (c) c.finAcces = date || undefined
+    if (c && patch.abonnement !== undefined) c.abonnement = patch.abonnement ?? undefined
+    if (c && patch.finAcces !== undefined) c.finAcces = patch.finAcces ?? undefined
     save(s)
   },
   async listNotes(clientId) { return load().notes.filter((n) => n.clientId === clientId) },
@@ -166,23 +166,6 @@ export const demoRemote: Remote = {
     save(s)
   },
   async getPage(slug) { return legalPages[slug] ?? null },
-
-  async listSoirees(clientId) {
-    const all = load().soirees.slice().sort((a, b) => b.creeLe.localeCompare(a.creeLe))
-    return clientId ? all.filter((x) => x.clientId === clientId) : all
-  },
-  async createSoiree(input) {
-    const s = load()
-    const c = s.clients.find((x) => x.id === input.clientId)
-    s.soirees.unshift({ ...input, id: crypto.randomUUID(), statut: 'nouvelle', creeLe: new Date().toISOString(), clientNom: c ? `${c.prenom} ${c.nom}` : undefined })
-    save(s)
-  },
-  async updateSoiree(id, patch) {
-    const s = load()
-    const x = s.soirees.find((y) => y.id === id)
-    if (x) Object.assign(x, patch)
-    save(s)
-  },
 
   async listWineRequests(clientId) {
     const all = load().wineRequests.slice().sort((a, b) => b.creeLe.localeCompare(a.creeLe))

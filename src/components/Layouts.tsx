@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { Link, NavLink, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { useAuth } from '../lib/auth'
 import { CaveProvider, useCaveCtx } from '../lib/cavectx'
@@ -9,7 +9,7 @@ import { isDemo } from '../data'
 import { Icon, Loading } from './ui'
 
 const NAV = [
-  ['/', 'Accueil'], ['/qui-suis-je', 'Qui suis-je'], ['/services', 'Services'], ['/articles', 'Articles'], ['/evenements', 'Événements'], ['/contact', 'Contact'],
+  ['/', 'Accueil'], ['/qui-suis-je', 'Qui suis-je'], ['/services', 'Services'], ['/articles', 'Articles'], ['/contact', 'Contact'],
 ] as const
 
 function DemoBanner() {
@@ -17,7 +17,7 @@ function DemoBanner() {
   return <div className="banner"><span className="xs"><b>Mode démo</b> : données enregistrées sur cet appareil.</span></div>
 }
 
-const PHOTO_PAGES = [/^\/$/, /^\/qui-suis-je$/, /^\/services(\/.*)?$/, /^\/articles(\/.*)?$/, /^\/evenements$/, /^\/contact$/]
+const PHOTO_PAGES = [/^\/$/, /^\/qui-suis-je$/, /^\/services$/, /^\/articles(\/.*)?$/, /^\/contact$/]
 
 function useOverPhoto() {
   const loc = useLocation()
@@ -68,7 +68,7 @@ export function PublicLayout() {
         <div className="container footer-grid">
           <div>
             <div className="display" style={{ fontSize: 22, marginBottom: 8 }}>Benjamin Peterkenne</div>
-            <p className="small" style={{ opacity: .85 }}>Sommelier indépendant. Je vous aide à boire vos vins au bon moment.<br />Coordonnées : à renseigner dans les paramètres du site.</p>
+            <p className="small" style={{ opacity: .85 }}>Sommelier indépendant. Je vous aide à savourer vos vins au bon moment.<br />Coordonnées : à renseigner dans les paramètres du site.</p>
           </div>
           <div className="stack small">
             <strong>Le site</strong>
@@ -97,7 +97,7 @@ function OfflineStatus() {
   return (
     <div className={'banner' + (offline ? ' warn' : '')} role="status">
       <span>
-        {offline ? <><b>Hors-ligne.</b> Données du {lastSync ? fmtDateTime(lastSync) : 'dernier affichage'}.</> : <b>Synchronisation en cours.</b>}
+        {offline ? <><b>Hors ligne.</b> Données du {lastSync ? fmtDateTime(lastSync) : 'dernier affichage'}.</> : <b>Synchronisation en cours.</b>}
         {pending > 0 && <> {pending} modification{pending > 1 ? 's' : ''} en attente.</>}
       </span>
       {!offline && pending > 0 && <button className="btn btn-line btn-sm" onClick={() => void store.sync()}>Réessayer</button>}
@@ -106,6 +106,11 @@ function OfflineStatus() {
 }
 
 export function ClientLayout() {
+  // Repère l'espace client sur la page entière : ses couleurs s'appliquent aussi aux tiroirs et aux messages, affichés hors de .app-shell.
+  useLayoutEffect(() => {
+    document.documentElement.dataset.espace = 'client'
+    return () => { delete document.documentElement.dataset.espace }
+  }, [])
   const { session, loading } = useAuth()
   const loc = useLocation()
   if (loading) return <div className="container"><Loading /></div>
@@ -114,7 +119,7 @@ export function ClientLayout() {
   if (!session.clientId) return <div className="container"><p>Votre accès à Ma cave n'est pas actif : la fiche n'est pas encore liée à ce compte, ou la période d'accès est terminée. Contactez votre conseiller.</p></div>
   const tabs = [
     ['/ma-cave', 'Accueil', Icon.home, true], ['/ma-cave/catalogue', 'Ma cave', Icon.cave, false], ['/ma-cave/journal', 'Journal', Icon.journal, false],
-    ['/ma-cave/soirees', 'Soirées', Icon.soiree, false], ['/ma-cave/profil', 'Profil', Icon.profil, false],
+    ['/ma-cave/profil', 'Profil', Icon.profil, false],
   ] as const
   return (
     <CaveProvider clientId={session.clientId}>
@@ -141,7 +146,7 @@ export function AdminLayout() {
   if (loading) return <div className="container"><Loading /></div>
   if (!session) return <Navigate to="/connexion" state={{ from: loc.pathname }} replace />
   if (session.role !== 'admin') return <Navigate to="/ma-cave" replace />
-  const items = [['/admin', 'Tableau de bord', true], ['/admin/clients', 'Clients', false], ['/admin/vins', 'Demandes de vins', false], ['/admin/soirees', 'Demandes de soirée', false], ['/admin/contacts', 'Messages', false], ['/admin/contenu', 'Contenu du site', false]] as const
+  const items = [['/admin', 'Tableau de bord', true], ['/admin/clients', 'Clients', false], ['/admin/vins', 'Demandes de vins', false], ['/admin/contacts', 'Messages', false], ['/admin/contenu', 'Contenu du site', false]] as const
   return (
     <>
       <UpdateBanner />

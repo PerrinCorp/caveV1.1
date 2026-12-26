@@ -1,10 +1,10 @@
+import type { PhotoKey } from './photos'
 import type { CaveLine } from './types'
 
 /**
- * Photo de la région d'origine, en bandeau de la fiche vin.
- * Repli dans l'ordre : région, appellation, pays (image par défaut du pays), image générale (vignoble).
+ * Photo d'un vin (cartes et bandeau de la fiche) : son cru, sinon sa région, sinon un visuel neutre sans lieu identifiable.
  * La correspondance tolère majuscules, accents, tirets et variantes : « Vallée du Rhône », « Côtes du Rhône » et « Rhône » donnent la même image.
- * Fichiers : public/photos/region-{cle}-800.webp et -1600.webp ; crédits dans CREDITS (src/lib/photos.tsx) et public/photos/CREDITS.md.
+ * Fichiers : public/photos/region-{cle}-800.webp et -1600.webp ; crédits dans src/content/photos.ts.
  */
 export type RegionKey =
   | 'alsace' | 'beaujolais' | 'bordeaux' | 'bourgogne' | 'champagne' | 'corse' | 'jura' | 'languedoc' | 'loire' | 'provence' | 'rhone' | 'savoie' | 'sudouest'
@@ -47,22 +47,6 @@ export const REGIONS: Record<RegionKey, RegionDef> = {
   stellenbosch: { nom: 'Stellenbosch', alias: ['stellenbosch', 'franschhoek', 'paarl'] },
 }
 
-/** Image par défaut de chaque pays : celle d'une de ses régions. */
-export const PAYS: Record<string, RegionKey> = {
-  france: 'bordeaux',
-  italie: 'toscane', italy: 'toscane', italia: 'toscane',
-  espagne: 'rioja', spain: 'rioja', espana: 'rioja',
-  portugal: 'douro',
-  allemagne: 'moselle', germany: 'moselle', deutschland: 'moselle',
-  autriche: 'wachau', austria: 'wachau', osterreich: 'wachau',
-  'etats unis': 'napa', usa: 'napa', 'united states': 'napa', 'etats unis d amerique': 'napa',
-  argentine: 'mendoza', argentina: 'mendoza',
-  chili: 'maipo', chile: 'maipo',
-  australie: 'barossa', australia: 'barossa',
-  'nouvelle zelande': 'marlborough', 'new zealand': 'marlborough',
-  'afrique du sud': 'stellenbosch', 'south africa': 'stellenbosch',
-}
-
 /** « Côtes-du-Rhône » → « cotes du rhone ». */
 export const normRegion = (s: string) =>
   s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim()
@@ -81,25 +65,38 @@ export function trouverRegion(texte: string | undefined): RegionKey | null {
   return best?.k ?? null
 }
 
-export type PhotoRegion =
-  | { kind: 'region'; key: RegionKey; source: 'region' | 'appellation' | 'pays'; nom: string }
-  | { kind: 'generale'; nom: string }
+/** Crus et appellations qui ont leur propre photo, plus précise que celle de la région. */
+export type CruKey = 'cote-rotie' | 'echezeaux'
+const CRUS: Record<CruKey, { nom: string; alias: string[] }> = {
+  'cote-rotie': { nom: 'Côte-Rôtie', alias: ['cote rotie'] },
+  echezeaux: { nom: 'Échezeaux', alias: ['echezeaux'] },
+}
+
+export interface PhotoVin { photo: PhotoKey; niveau: 'cru' | 'region' | 'neutre'; nom: string }
 
 /**
  * Régions dont la photo est présente dans public/photos (licence vérifiée, crédits renseignés).
- * Une région reconnue sans photo passe au repli suivant (pays, puis image générale).
+ * Une région reconnue sans photo affiche le visuel neutre : jamais la photo d'une autre région.
  */
 export const PHOTOS_DISPONIBLES = new Set<RegionKey>([
   'alsace', 'beaujolais', 'bordeaux', 'bourgogne', 'champagne', 'jura', 'languedoc', 'loire', 'provence', 'rhone', 'savoie', 'sudouest', 'toscane', 'piemont', 'venetie', 'rioja', 'douro', 'moselle', 'wachau',
 ])
 
-/** Repli : région, appellation, pays, image générale. */
-export function photoRegion(l: Pick<CaveLine, 'region' | 'appellation' | 'pays'>): PhotoRegion {
-  const r = trouverRegion(l.region)
-  if (r && PHOTOS_DISPONIBLES.has(r)) return { kind: 'region', key: r, source: 'region', nom: REGIONS[r].nom }
-  const a = trouverRegion(l.appellation)
-  if (a && PHOTOS_DISPONIBLES.has(a)) return { kind: 'region', key: a, source: 'appellation', nom: REGIONS[a].nom }
-  const p = l.pays ? PAYS[normRegion(l.pays)] : undefined
-  if (p && PHOTOS_DISPONIBLES.has(p)) return { kind: 'region', key: p, source: 'pays', nom: l.pays! }
-  return { kind: 'generale', nom: (r && REGIONS[r].nom) || (a && REGIONS[a].nom) || l.pays || 'Vignoble' }
+/**
+ * Crus dont la photo est présente dans public/photos (cru-{cle}-800.webp et -1600.webp, crédits renseignés).
+ * Vide pour l'instant : photos choisies, à télécharger et à valider (docs/A-VALIDER.md). En attendant, la région est affichée.
+ */
+export const CRUS_DISPONIBLES = new Set<CruKey>([])
+
+/** Photo d'un vin, dans l'ordre : appellation ou cru, région, visuel neutre. (Aucune photo de domaine fournie à ce jour.) */
+export function photoVin(l: Pick<CaveLine, 'region' | 'appellation' | 'pays'>): PhotoVin {
+  const app = normRegion(l.appellation ?? '')
+  for (const [k, c] of Object.entries(CRUS) as [CruKey, (typeof CRUS)[CruKey]][]) {
+    if (CRUS_DISPONIBLES.has(k) && c.alias.includes(app)) return { photo: `cru-${k}`, niveau: 'cru', nom: c.nom }
+  }
+  for (const texte of [l.appellation, l.region]) {
+    const r = trouverRegion(texte)
+    if (r && PHOTOS_DISPONIBLES.has(r)) return { photo: `region-${r}`, niveau: 'region', nom: REGIONS[r].nom }
+  }
+  return { photo: 'vignes', niveau: 'neutre', nom: '' }
 }

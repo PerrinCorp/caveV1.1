@@ -1,65 +1,63 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
-import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useEffect, useMemo, useRef, useState, type FormEvent, type MouseEvent, type ReactNode } from 'react'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { remote } from '../data'
 import { Empty, Field, Frise, Loading, StatusBadge } from '../components/ui'
-import { useAuth } from '../lib/auth'
 import { useAsync, readingTime } from '../lib/hooks'
-import { CATEGORY_PHOTO, CREDITS, Photo, type PhotoKey } from '../lib/photos'
-import type { Article, Service } from '../lib/types'
-import { OBJETS_CONTACT, OBJET_ACCES, OBJET_INVENTAIRE, OFFRE_ACCES, OFFRE_INVENTAIRE, contactUrl } from '../lib/acces'
+import { CATEGORY_PHOTO, Photo, type PhotoKey } from '../lib/photos'
+import type { Article } from '../lib/types'
+import { OBJETS_CONTACT, OBJET_ACCES, offreUrl } from '../lib/acces'
+import { HERO } from '../content/accueil'
+import { PORTRAIT, PRESENTATION } from '../content/apropos'
+import { CATEGORIES } from '../content/articles'
+import { ACCES_LABEL, FONCTIONNALITES } from '../content/abonnements'
+import { CATALOGUE, OFFRES, douzeMois, euros, offre, type Offre } from '../content/offres'
+import { PHOTOS } from '../content/photos'
 import { fmtDate } from '../lib/wine'
 
-const CATEGORIES = ['Conseils de garde', 'Régions et appellations', 'Accords mets-vins', 'Coups de cœur', 'Actualités']
-const SERVICE_PHOTO: Record<string, PhotoKey> = { [OFFRE_ACCES]: 'cave-bouteilles', [OFFRE_INVENTAIRE]: 'cave-couloir' }
-const servicePhoto = (slug: string): PhotoKey => SERVICE_PHOTO[slug] ?? 'cave-futs'
-
-/** Tarif d'une offre ; vide = prix et durée pas encore connus, emplacement marqué. */
-function Tarif({ s }: { s: Service }) {
-  if (s.tarif.trim()) return <>{s.tarif}</>
-  return <span className="todo" role="note">{s.slug === OFFRE_ACCES ? 'Prix et durée de l\'abonnement : à fournir' : 'Tarif : à fournir'}</span>
-}
-
-/** Bouton d'action propre à chaque offre. */
-function offerAction(s: Service) {
-  if (s.slug === OFFRE_ACCES) return { to: contactUrl(OBJET_ACCES, s.titre), label: 'Demander mon accès' }
-  if (s.slug === OFFRE_INVENTAIRE) return { to: contactUrl(OBJET_INVENTAIRE, s.titre), label: 'Demander un inventaire sur place' }
-  return { to: contactUrl('Autre', s.titre), label: 'Me contacter' }
-}
-
-/** Option discrète sous l'offre principale : une ligne, pas une tuile. */
-function OfferOption({ s }: { s: Service }) {
-  const a = offerAction(s)
+/** Prix d'une offre : mensuel et annuel toujours visibles ensemble, avec le coût de douze mois barré. */
+function Prix({ o }: { o: Offre }) {
   return (
-    <div className="offer-option">
-      <div className="offer-option-text">
-        <span className="xs muted">Option, sur demande</span>
-        <Link to={`/services/${s.slug}`} className="offer-option-title">{s.titre}</Link>
-        <p className="small muted" style={{ margin: 0 }}>{s.resume}</p>
+    <p className="offre-prix num">
+      <span><b>{euros(o.prixMois)}</b> / mois</span>
+      <span>ou <s><span className="sr-only">au lieu de </span>{euros(douzeMois(o))}</s> <b>{euros(o.prixAn)}</b> / an</span>
+    </p>
+  )
+}
+
+const Avantages = ({ o }: { o: Offre }) => <ul className="offre-avantages">{o.avantages.map((a) => <li key={a.texte}>{a.texte}{a.detail && <span className="detail">{a.detail}</span>}</li>)}</ul>
+
+/** Carte d'offre de l'accueil. */
+function CarteOffre({ o }: { o: Offre }) {
+  return (
+    <article className={'offre offre-' + o.cle} aria-labelledby={'offre-' + o.cle}>
+      <h3 id={'offre-' + o.cle}>{o.nom}</h3>
+      <p className="offre-accroche">{o.accroche}</p>
+      <Prix o={o} />
+      <Avantages o={o} />
+      <div className="offre-actions">
+        <Link to={offreUrl(o.cle)} className={'btn ' + (o.cle === 'sommelier' ? 'btn-light' : 'btn-primary')}>{o.bouton}</Link>
+        <Link to={`/services#${o.cle}`} aria-label={`Voir le détail de l'abonnement ${o.nom}`}>Voir le détail</Link>
       </div>
-      <Link to={a.to} className="btn btn-line btn-sm">{a.label}</Link>
-    </div>
+    </article>
   )
 }
 
-/** L'offre principale (abonnement) mise en avant, les autres en options secondaires. */
-function Offers({ services }: { services: Service[] }) {
-  const main = services.find((s) => s.slug === OFFRE_ACCES) ?? services[0]
-  const options = services.filter((s) => s !== main)
-  if (!main) return null
-  return (
-    <div className="offers">
-      <Link to={`/services/${main.slug}`} className="tile offer-main">
-        <div className="ph"><Photo k={servicePhoto(main.slug)} sizes="(min-width: 1120px) 1120px, 100vw" /></div>
-        <div className="tile-body">
-          <span className="price"><Tarif s={main} /></span>
-          <h3>{main.titre}</h3>
-          <p>{main.resume}</p>
-          <span className="small" style={{ color: 'var(--creme)', fontWeight: 700, textDecoration: 'underline', textUnderlineOffset: 3 }}>Découvrir l'abonnement</span>
-        </div>
-      </Link>
-      {options.map((s) => <OfferOption key={s.id} s={s} />)}
-    </div>
-  )
+/** Fait défiler jusqu'à une ancre, sous l'en-tête fixe, et y place le focus. */
+function allerA(id: string, doux = true) {
+  const el = document.getElementById(id)
+  if (!el) return
+  const reduit = matchMedia('(prefers-reduced-motion: reduce)').matches
+  el.scrollIntoView({ behavior: doux && !reduit ? 'smooth' : 'auto', block: 'start' })
+  el.focus({ preventScroll: true })
+}
+/** Arrivée sur une page avec une ancre (« /services#sommelier ») : le défilement suit l'affichage de la page. */
+function useAncre() {
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (!hash) return
+    const id = requestAnimationFrame(() => allerA(hash.slice(1), false))
+    return () => cancelAnimationFrame(id)
+  }, [hash])
 }
 
 /** Fond de l'accueil : photos de cave en fondu enchaîné, avec un lent recul. Mouvement réduit : première photo seule. */
@@ -124,31 +122,32 @@ function PostCard({ a }: { a: Article }) {
 }
 
 export function Home() {
-  const services = useAsync(() => remote.listServices(), [])
   const articles = useAsync(() => remote.listArticles(), [])
   const Y = new Date().getFullYear()
+  useAncre()
+  const versOffres = (e: MouseEvent) => { e.preventDefault(); allerA('offres') }
   return (
     <>
       <section className="hero2 on-photo" aria-labelledby="hero-title">
         <HeroSlides />
         <div className="container hero2-inner">
           <div className="enter">
-            <h1 id="hero-title"><span>Buvez chaque</span><span>bouteille au bon</span><span>moment.</span></h1>
-            <p className="lead">Je suis sommelier. Avec l'abonnement Ma cave, votre cave est tenue à jour avec moi et vous savez quoi ouvrir ce soir.</p>
+            <h1 id="hero-title">{HERO.titre.map((l, i) => <span key={i}>{l}{i < HERO.titre.length - 1 ? ' ' : ''}</span>)}</h1>
+            <p className="lead">{HERO.texte}</p>
             <div className="row">
-              <Link to={`/services/${OFFRE_ACCES}`} className="btn btn-light">Découvrir l'abonnement</Link>
-              <Link to="/connexion" className="btn btn-ghost-light">Accéder à ma cave</Link>
+              <a href="#offres" onClick={versOffres} className="btn btn-light">{HERO.boutonOffres}</a>
+              <Link to="/connexion" className="btn btn-ghost-light">{HERO.boutonCave}</Link>
             </div>
           </div>
           <div className="glass-wrap">
             <div className="glow" aria-hidden="true" />
-            <div className="glass glass-card" aria-label="Exemple de fiche de la cave">
+            <div className="glass glass-card" role="group" aria-label="Exemple de fiche de la cave">
               <div className="row-between" style={{ alignItems: 'start' }}>
                 <div>
                   <div className="display" style={{ fontSize: 22 }}>Côte-Rôtie</div>
                   <div className="small muted">Domaine Jamet · {Y - 14} · 2 bouteilles</div>
                 </div>
-                <StatusBadge st="rapidement" />
+                <StatusBadge st="rapidement" label="À savourer rapidement" />
               </div>
               <Frise big line={{ couleur: 'rouge', debut: Y - 6, apogeeDebut: Y - 4, apogeeFin: Y - 1, fin: Y }} />
               <p className="small muted" style={{ margin: 0 }}>Chaque vin de votre cave a sa fenêtre de dégustation. Le trait clair marque aujourd'hui.</p>
@@ -157,143 +156,122 @@ export function Home() {
         </div>
       </section>
 
-      <section className="section">
+      <section className="section ancre" id="offres" tabIndex={-1} aria-labelledby="offres-titre">
         <div className="container">
           <div className="sec-head">
-            <h2>Un sommelier pour votre cave</h2>
-            <p>Un abonnement simple pour accéder à votre espace Ma cave. Le règlement se fait directement auprès de moi, hors site : aucun paiement en ligne.</p>
+            <h2 id="offres-titre">Deux abonnements, au choix</h2>
+            <p>Digital pour suivre votre cave vous-même, Sommelier pour la suivre avec un sommelier à vos côtés.</p>
           </div>
-          {services.loading ? <Loading /> : <Offers services={services.data ?? []} />}
+          <div className="offres">{OFFRES.map((o) => <CarteOffre key={o.cle} o={o} />)}</div>
         </div>
       </section>
 
       <section className="section alt">
-        <div className="container">
-          <div className="sec-head">
-            <h2>Votre cave dans votre poche</h2>
-            <p>Une application à installer sur votre téléphone, même sans réseau dans la cave.</p>
-          </div>
-          <ol className="steps" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
-            <li className="step">
-              <div className="step-ui" aria-hidden="true">
-                <div className="mini-wine">
-                  <div className="thumb"><Photo k="vin-rouge" sizes="64px" /></div>
-                  <div><b>Les Poyeux</b><span className="xs muted">Clos Rougeard · {Y - 10} · 5 bouteilles</span></div>
-                </div>
-                <div className="mini-wine">
-                  <div className="thumb"><Photo k="vin-blanc" sizes="64px" /></div>
-                  <div><b>Le Haut-Lieu Sec</b><span className="xs muted">Domaine Huet · {Y - 9} · 3 bouteilles</span></div>
-                </div>
-              </div>
-              <span className="step-n">Étape 1</span>
-              <h3>Votre cave, inventoriée</h3>
-              <p>Je saisis vos bouteilles avec vous, ou j'importe votre fichier. Chaque vin reçoit sa période idéale.</p>
-            </li>
-            <li className="step">
-              <div className="step-ui" aria-hidden="true">
-                <div className="row" style={{ gap: 8 }}><StatusBadge st="urgence" /><StatusBadge st="apogee" /><StatusBadge st="en_garde" /></div>
-                <Frise line={{ couleur: 'rouge', debut: Y - 2, apogeeDebut: Y, apogeeFin: Y + 3, fin: Y + 6 }} />
-              </div>
-              <span className="step-n">Étape 2</span>
-              <h3>Quoi ouvrir, et quand</h3>
-              <p>L'application vous montre les vins à boire maintenant, ceux à leur apogée et ceux à laisser dormir.</p>
-            </li>
-            <li className="step">
-              <div className="step-ui" aria-hidden="true">
-                <div className="row-between"><span className="display" style={{ fontSize: 28 }}>4,3</span><span className="small muted">sur 5</span></div>
-                <span className="btn btn-primary btn-sm" style={{ pointerEvents: 'none' }}>J'ouvre une bouteille</span>
-              </div>
-              <span className="step-n">Étape 3</span>
-              <h3>Un geste pour noter</h3>
-              <p>Vous ouvrez, vous notez. Je vois ce que vous aimez et j'affine mes conseils d'achat.</p>
-            </li>
-          </ol>
-        </div>
-      </section>
-
-      <section className="band on-photo" aria-labelledby="soirees-title">
-        <div className="ph parallax"><Photo k="soiree" /></div>
-        <div className="container ph-content">
-          <div className="glass glass-card">
-            <h2 id="soirees-title">Soirées accords mets-vins</h2>
-            <p>Un dîner, un anniversaire, une réception : je compose les accords avec votre menu, et je peux servir les vins le soir même. Prestation sur mesure, réglée sur devis.</p>
-            <div><Link to="/evenements" className="btn btn-light">Demander une soirée</Link></div>
-          </div>
-        </div>
-      </section>
-
-      <section className="section">
         <div className="container">
           <div className="sec-head"><h2>Derniers articles</h2><Link to="/articles">Tous les articles</Link></div>
           {articles.loading ? <Loading /> : <div className="cards three">{(articles.data ?? []).slice(0, 3).map((a) => <PostCard key={a.id} a={a} />)}</div>}
         </div>
       </section>
-
-      <section className="section alt">
-        <div className="container cta-split">
-          <div className="cta-photo"><Photo k="accords" sizes="(min-width: 900px) 50vw, 100vw" /></div>
-          <div className="stack">
-            <h2>Prêt à suivre votre cave ?</h2>
-            <p>Demandez votre accès à Ma cave. Je vous réponds personnellement et je crée votre compte.</p>
-            <div className="row"><Link to={contactUrl(OBJET_ACCES)} className="btn btn-primary">Demander mon accès</Link><Link to="/contact" className="btn btn-line">Poser une question</Link></div>
-          </div>
-        </div>
-      </section>
     </>
+  )
+}
+
+/** Emplacement du portrait : la photo si elle est fournie, sinon un visuel d'attente. */
+function Portrait() {
+  if (PORTRAIT) return <img className="portrait" src={`${import.meta.env.BASE_URL}photos/${PORTRAIT}`} alt="Portrait de Benjamin Peterkenne" />
+  return (
+    <div className="portrait portrait-attente" role="img" aria-label="Portrait de Benjamin Peterkenne, photo à venir">
+      <svg viewBox="0 0 120 150" fill="currentColor" aria-hidden="true"><circle cx="60" cy="52" r="26" /><path d="M8 150c0-34 23-56 52-56s52 22 52 56z" /></svg>
+    </div>
   )
 }
 
 export function About() {
-  const { data, loading } = useAsync(() => remote.getPage('qui-suis-je'), [])
   return (
     <>
       <PageHero photo="raisins" title="Qui suis-je"><p>Benjamin Peterkenne, sommelier indépendant.</p></PageHero>
-      <div className="container section two-col" style={{ alignItems: 'start' }}>
-        <div className="stack">
-          {loading ? <Loading /> : <Prose text={data?.contenu ?? ''} />}
-          <div className="row"><Link to="/services" className="btn btn-primary">Voir mes services</Link><Link to="/contact" className="btn btn-line">Me contacter</Link></div>
-        </div>
-        <div className="placeholder" role="note">Emplacement du portrait de Benjamin.<br />Photo à fournir (format portrait, au moins 1 200 px de haut).</div>
+      <div className="container section two-col a-propos">
+        <div className="prose">{PRESENTATION.map((p) => <p key={p}>{p}</p>)}</div>
+        <Portrait />
       </div>
     </>
+  )
+}
+
+const nombre = (n: number) => n.toLocaleString('fr-FR').replace(/\s/g, '\u00a0')
+
+/** « 3 000 » : compte jusqu'à la valeur quand le bloc arrive à l'écran. Mouvement réduit : valeur affichée d'emblée. */
+function Compteur({ valeur }: { valeur: number }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  const [n, setN] = useState(valeur)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    let raf = 0
+    const obs = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) return
+      obs.disconnect()
+      const debut = performance.now(), duree = 1400
+      const pas = (t: number) => {
+        const k = Math.min(1, Math.max(0, (t - debut) / duree))
+        setN(Math.round(valeur * (1 - (1 - k) ** 3)))
+        if (k < 1) raf = requestAnimationFrame(pas)
+      }
+      raf = requestAnimationFrame(pas)
+    }, { threshold: .5 })
+    obs.observe(el)
+    return () => { obs.disconnect(); cancelAnimationFrame(raf) }
+  }, [valeur])
+  return <span ref={ref} className="catalogue-nombre num"><span aria-hidden="true">{nombre(n)}</span><span className="sr-only">{nombre(valeur)}</span></span>
+}
+
+function Catalogue3000() {
+  return (
+    <div className="catalogue on-photo">
+      <div className="catalogue-texte">
+        <h3><Compteur valeur={CATALOGUE.nombre} /> <span className="catalogue-suite">{CATALOGUE.titreApresNombre} <span>{CATALOGUE.question}</span></span></h3>
+        <p>{CATALOGUE.texte}</p>
+      </div>
+      <div className="catalogue-photo"><Photo k="hero" alt="Bouteilles de vin couchées dans une cave" sizes="(min-width: 900px) 45vw, 100vw" /></div>
+    </div>
   )
 }
 
 export function Services() {
-  const { data, loading } = useAsync(() => remote.listServices(), [])
+  useAncre()
   return (
     <>
-      <PageHero photo="vignes" title="Services"><p>Un abonnement pour accéder à votre espace Ma cave et, sur demande, un inventaire sur place. Vous réglez directement auprès de moi, hors site.</p></PageHero>
-      <div className="container section">
-        {loading ? <Loading /> : <Offers services={data ?? []} />}
-      </div>
-    </>
-  )
-}
+      <PageHero photo="vignes" title="Services"><p>Deux abonnements pour votre cave. Vous réglez directement auprès de moi, hors site.</p></PageHero>
+      <div className="container section blocs-offres">
+        {OFFRES.map((o) => (
+          <section key={o.cle} id={o.cle} tabIndex={-1} className={'bloc-offre ancre bloc-' + o.cle} aria-labelledby={'bloc-' + o.cle}>
+            <div className="bloc-offre-tete">
+              <div>
+                <h2 id={'bloc-' + o.cle}>{o.nom}</h2>
+                <p className="offre-accroche">{o.accroche}</p>
+                <p>{o.description}</p>
+              </div>
+              <div className="bloc-offre-choix">
+                <Prix o={o} />
+                <Avantages o={o} />
+                <Link to={offreUrl(o.cle)} className="btn btn-primary">{o.bouton}</Link>
+              </div>
+            </div>
+            {o.cle === 'sommelier' && <Catalogue3000 />}
+          </section>
+        ))}
 
-export function ServiceDetail() {
-  const { slug } = useParams()
-  const { data, loading } = useAsync(() => remote.listServices(), [])
-  const s = data?.find((x) => x.slug === slug)
-  if (loading) return <div className="container page-head"><Loading /></div>
-  if (!s) return <div className="container"><Empty title="Service introuvable" action={<Link to="/services" className="btn btn-primary">Voir les services</Link>} /></div>
-  return (
-    <>
-      <PageHero photo={servicePhoto(s.slug)} title={s.titre}><p>{s.resume}</p></PageHero>
-      <div className="container section two-col with-aside" style={{ alignItems: 'start' }}>
-        <div className="stack">
-          <Link to="/services" className="small">Tous les services</Link>
-          <Prose text={s.description} />
-          {s.slug === OFFRE_ACCES && (data ?? []).filter((x) => x.slug !== OFFRE_ACCES).map((x) => <OfferOption key={x.id} s={x} />)}
-        </div>
-        <aside className="panel aside-card" aria-label="Tarif">
-          <div>
-            <div className="small muted">Tarif</div>
-            <div className="display" style={{ fontSize: 26, lineHeight: 1.2 }}><Tarif s={s} /></div>
+        <section aria-labelledby="comparatif" className="stack">
+          <h2 id="comparatif">Comparer les abonnements</h2>
+          <div className="table-wrap comparatif">
+            <table>
+              <thead><tr><th scope="col">Fonctionnalité</th>{OFFRES.map((o) => <th key={o.cle} scope="col">{o.nom}</th>)}</tr></thead>
+              <tbody>{FONCTIONNALITES.map((f) => (
+                <tr key={f.cle}><th scope="row">{f.label}{f.detail && <span className="detail">{f.detail}</span>}</th>{OFFRES.map((o) => <td key={o.cle} className={'acces-' + f.acces[o.cle]}>{f.niveau?.[o.cle] ?? ACCES_LABEL[f.acces[o.cle]]}</td>)}</tr>
+              ))}</tbody>
+            </table>
           </div>
-          {s.slug === OFFRE_ACCES && <p className="xs muted">Règlement hors site, aucun paiement en ligne.</p>}
-          <Link to={offerAction(s).to} className="btn btn-primary">{offerAction(s).label}</Link>
-        </aside>
+        </section>
       </div>
     </>
   )
@@ -366,51 +344,15 @@ export function ArticleDetail() {
   )
 }
 
-export function Events() {
-  const { session } = useAuth()
-  const isClient = session?.role === 'client'
-  return (
-    <>
-      <PageHero photo="soiree" title="Soirées accords mets-vins">
-        <p>Une prestation sur mesure : j'accompagne votre dîner, votre anniversaire ou votre réception en composant les accords entre votre menu et les vins.</p>
-        <div style={{ marginTop: 20 }}>
-          {isClient ? <Link to="/ma-cave/soirees?nouvelle=1" className="btn btn-light">Demander une soirée</Link> : <Link to="/contact?objet=%C3%89v%C3%A9nement" className="btn btn-light">Me contacter pour une soirée</Link>}
-        </div>
-      </PageHero>
-      <div className="container section stack-lg">
-        {!isClient && <p className="panel small" style={{ maxWidth: 'none' }}>Les demandes de soirée en ligne sont réservées aux clients connectés. Vous n'avez pas encore de compte ? Écrivez-moi, je vous réponds personnellement.</p>}
-        <div className="tiles two">
-          <div className="tile" style={{ minHeight: 340 }}>
-            <div className="ph"><Photo k="accords" sizes="(min-width: 760px) 50vw, 100vw" /></div>
-            <div className="tile-body"><h3>Sélection et fiche d'accords</h3><p>Je choisis les vins selon votre menu et votre budget, et je vous remets une fiche d'accords plat par plat.</p></div>
-          </div>
-          <div className="tile" style={{ minHeight: 340 }}>
-            <div className="ph"><Photo k="sommelier" sizes="(min-width: 760px) 50vw, 100vw" /></div>
-            <div className="tile-body"><h3>Sélection et service le soir même</h3><p>Je viens le soir de la réception, je sers les vins et je présente les accords à vos invités.</p></div>
-          </div>
-        </div>
-        <div className="stack">
-          <h2>Comment ça se passe</h2>
-          <ol className="stack" style={{ paddingLeft: 20, maxWidth: '68ch' }}>
-            <li>Vous envoyez votre demande : date, nombre d'invités, menu, budget indicatif pour les vins.</li>
-            <li>Je vous réponds et je vous envoie mon devis.</li>
-            <li>Après confirmation, je prépare les accords, éventuellement avec des vins de votre cave.</li>
-            <li>Le règlement se fait hors site, sur devis ou facture. Aucun paiement en ligne.</li>
-          </ol>
-        </div>
-        <div className="placeholder" role="note" style={{ minHeight: 160 }}>Emplacement pour les photos et témoignages de vos soirées réalisées (à fournir, avec l'accord des clients).</div>
-      </div>
-    </>
-  )
-}
-
 export function Contact() {
   const [sp] = useSearchParams()
   const [objet, setObjet] = useState(() => { const o = sp.get('objet') ?? ''; return OBJETS_CONTACT.includes(o) ? o : 'Autre' })
   const [sent, setSent] = useState(false)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
-  const sujet = sp.get('sujet')
+  const [choix, setChoix] = useState(() => offre(sp.get('offre'))?.cle ?? '')
+  const abonnement = objet === OBJET_ACCES ? offre(choix) : undefined
+  const sujet = sp.get('sujet') ?? (abonnement ? `Abonnement ${abonnement.nom}` : null)
 
   const onSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -432,7 +374,7 @@ export function Contact() {
 
   return (
     <>
-      <PageHero photo="cave-couloir" title="Contact"><p>Une question sur l'abonnement, un inventaire sur place, une soirée : écrivez-moi.</p></PageHero>
+      <PageHero photo="cave-couloir" title="Contact"><p>Une question sur les abonnements, un inventaire sur place : écrivez-moi.</p></PageHero>
       {sent ? (
         <div className="container"><Empty title="Message envoyé" action={<Link to="/" className="btn btn-primary">Retour à l'accueil</Link>}>Merci. Un accusé de réception vous est envoyé par e-mail, et je vous réponds dès que possible.</Empty></div>
       ) : (
@@ -450,7 +392,15 @@ export function Contact() {
                 </select>
               </Field>
             </div>
-            {sujet && <p className="small muted" style={{ margin: 0 }}>Concerne : {sujet}</p>}
+            {objet === OBJET_ACCES && (
+              <Field label="Abonnement souhaité">
+                <select value={choix} onChange={(e) => setChoix(e.target.value as typeof choix)}>
+                  <option value="">Je ne sais pas encore</option>
+                  {OFFRES.map((o) => <option key={o.cle} value={o.cle}>{o.nom} : {euros(o.prixMois)} / mois ou {euros(o.prixAn)} / an</option>)}
+                </select>
+              </Field>
+            )}
+            {sp.get('sujet') && <p className="small muted" style={{ margin: 0 }}>Concerne : {sujet}</p>}
             <Field label="Message"><textarea name="message" required rows={6} /></Field>
             <input className="honeypot" name="site" tabIndex={-1} autoComplete="off" aria-hidden="true" />
             <label className="check"><input type="checkbox" required /> J'accepte que mes données servent à répondre à ma demande, selon la <Link to="/legal/confidentialite">politique de confidentialité</Link>.</label>
@@ -474,15 +424,16 @@ export function Legal() {
     return (
       <div className="container page-head stack">
         <h1>Crédits photos</h1>
-        <p>Les photos d'ambiance proviennent d'Unsplash et sont utilisées sous la <a href="https://unsplash.com/license" target="_blank" rel="noreferrer">licence Unsplash</a>. Les photos de régions viticoles proviennent de Wikimedia Commons et sont dans le domaine public ou sous licence CC0. Merci à leurs auteurs.</p>
+        <p>Les photos d'ambiance proviennent d'Unsplash et les photos de vignobles de Wikimedia Commons, sous les licences indiquées. Elles ont été recadrées et redimensionnées. Merci à leurs auteurs.</p>
         <div className="table-wrap">
           <table>
-            <thead><tr><th>Photo</th><th>Sujet</th><th>Auteur et source</th></tr></thead>
-            <tbody>{CREDITS.map((c) => (
+            <thead><tr><th>Photo</th><th>Sujet</th><th>Auteur et source</th><th>Licence</th></tr></thead>
+            <tbody>{PHOTOS.map((c) => (
               <tr key={c.k}>
                 <td style={{ width: 96 }}><Photo k={c.k} sizes="80px" style={{ width: 80, height: 54, objectFit: 'cover', borderRadius: 6 }} /></td>
-                <td>{c.sujet}</td>
-                <td><a href={c.url} target="_blank" rel="noreferrer">{c.auteur}, {c.licence ? `Wikimedia Commons, ${c.licence === 'CC0' ? 'CC0' : 'domaine public'}` : 'sur Unsplash'}</a></td>
+                <td>{c.sujet}{c.lieu ? <div className="xs muted">{c.lieu}</div> : null}</td>
+                <td><a href={c.url} target="_blank" rel="noreferrer">{c.auteur}, {c.source}</a></td>
+                <td>{c.licenceUrl ? <a href={c.licenceUrl} target="_blank" rel="noreferrer">{c.licence}</a> : c.licence}</td>
               </tr>
             ))}</tbody>
           </table>

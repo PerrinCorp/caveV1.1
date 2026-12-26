@@ -11,7 +11,7 @@ En mode démo (variables Supabase vides), les données sont locales à l'apparei
 
 ## Brancher Supabase
 
-1. Créer un projet Supabase, exécuter `supabase/migrations/0001_init.sql`, `0002_security.sql` puis `0003_feedback_benjamin.sql`.
+1. Créer un projet Supabase, exécuter `supabase/migrations/0001_init.sql`, `0002_security.sql`, `0003_feedback_benjamin.sql`, `0004_retrait_soirees.sql` puis `0005_abonnement.sql`.
 2. Copier `.env.example` vers `.env` et renseigner `VITE_SUPABASE_URL` et `VITE_SUPABASE_ANON_KEY`. Ne jamais y mettre la clé `service_role`. Sans ces deux valeurs, `npm run build` s'arrête, sauf si `VITE_DEMO=true` (version de démo).
 3. Déployer les fonctions (secrets : `SITE_URL`, service role) :
    - `supabase/functions/invite-client` : seul moyen de créer un compte client.
@@ -27,15 +27,28 @@ En mode démo (variables Supabase vides), les données sont locales à l'apparei
 
 ## Ce qui est fait
 
-- Site public : accueil, qui suis-je, services, articles (filtres, recherche, pagination), événements, contact (anti-spam), pages légales (textes provisoires).
-- Espace client : tableau de bord, catalogue (recherche plein texte, filtres combinables, tris, état conservé dans l'URL), fiche vin avec frise de dégustation, "J'ouvre une bouteille" avec annulation, note 0,0 à 5,0, commentaires, mouvements, journal, demandes de soirée, profil, export JSON.
-- Back-office : tableau de bord, clients et invitations, fiche 360 (synthèse, cave modifiable, consommation, soirées, notes internes, journal), demandes de soirée, messages, services et articles.
-- PWA : manifeste, service worker, installation guidée (iPhone inclus), consultation et saisie hors-ligne avec file d'attente et synchronisation, bandeau de mise à jour.
+- Site public : accueil, qui suis-je, services, articles (filtres, recherche, pagination), contact (anti-spam), pages légales (textes provisoires).
+- Espace client : tableau de bord, catalogue (recherche plein texte, filtres combinables, tris, état conservé dans l'URL), fiche vin avec frise de dégustation, « J'ouvre » en un clic avec annulation, note 0,0 à 5,0, commentaires, mouvements, journal, profil, export JSON.
+- Back-office : tableau de bord, clients et invitations, fiche 360 (synthèse, cave modifiable, consommation, demandes de vins, notes internes, journal), demandes de vins, messages, services et articles.
+- PWA : manifeste, service worker, installation guidée (iPhone inclus), consultation et saisie hors ligne avec file d'attente et synchronisation, bandeau de mise à jour.
 - Règles : RG-01 à RG-06, RG-08 (journal d'audit côté base), RG-10, RG-14 (statut "à valider"), RG-17, RG-21. Sécurité par ligne (RLS) : un client ne voit jamais la cave d'un autre.
+
+## Refonte du site et de « Ma cave »
+
+Cette refonte remplace plusieurs points du feedback plus bas : offres, panneau « Bien servir », photos, soirées.
+
+- **À valider avant mise en ligne : `docs/A-VALIDER.md`** (décisions, catégories de service, corrections de texte, photos et licences). Proposition de base de données : `docs/propositions/`.
+- Textes et données à modifier dans `src/content/` : `accueil.ts` (haut de page), `offres.ts` (noms, prix, avantages), `abonnements.ts` (ce que chaque offre débloque), `apropos.ts` (présentation et portrait), `service.ts` (températures et conseils), `photos.ts` (crédits et licences).
+- L'onglet « Services » du dashboard ne pilote plus le site public.
+- Soirées et événements retirés de tout le code. La migration `0004_retrait_soirees.sql` supprime définitivement les tables : à exécuter après la mise en ligne, et après avoir vérifié qu'elles ne contiennent pas de vraies demandes.
+- Abonnement de chaque client (`clients.abonnement`, migration 0005) : choisi sur la fiche client du dashboard, affiché dans son espace.
+- La fonction `send-contact` a changé (objet « Événement » retiré) : à redéployer.
+- Captures avant et après : `docs/captures/refonte/`.
+- Mode démo : la clé de stockage passe à `cave-demo-v3`.
 
 ## Feedback de Benjamin (décembre 2026)
 
-Un commit par point (`git log`). Décisions confirmées : abonnement récurrent, accès coupé à la date de fin ; le module des soirées accords mets-vins est conservé ; correspondance des stades de la vue Carré validée.
+Un commit par point (`git log`). Décisions confirmées : abonnement récurrent, accès coupé à la date de fin ; le module des soirées accords mets et vins, conservé à l'époque, est depuis retiré ; correspondance des stades de la vue Carré validée.
 
 1. **Deux offres.** « Accès à Ma cave » (abonnement) mise en avant sur l'accueil, la page Services et l'appel final ; « Déplacement et inventaire de cave » en option discrète, bouton « Demander un inventaire sur place ». Les trois anciens services sont retirés (seed et migration 0003). Fin d'abonnement (`clients.fin_acces`) saisie sur la fiche client, visible dans la liste avec un repère à 30 jours ; le client voit un rappel dans les 30 jours ; l'accès est coupé ensuite côté serveur (`my_client_id()`, migration 0002) et en démo.
 2. **Vins à boire jeunes.** Potentiel de garde sur la fiche vin (`garde` : `garde` ou `jeune`). « À boire dans les N ans » (1 à 10) depuis le millésime, ou l'année d'achat si non millésimé. Logique dans `src/lib/wine.ts` (`statut`, `validerPeriode`, `periodeJeune`).
@@ -48,15 +61,11 @@ Mode démo : la clé de stockage passe à `cave-demo-v2`, les données de démo 
 
 Captures à 375 et 1440 px, thèmes clair et sombre : `docs/captures/`.
 
-### Contenus à fournir (emplacements visibles, marqués « à fournir »)
+### Contenus à fournir
 
-- Prix et durée de l'abonnement « Accès à Ma cave » (champ tarif du service, vide pour l'instant).
 - Minimum de commande des demandes de vins (paramètre du site, modifiable sur la page admin « Demandes de vins »).
-- Températures de service : rosés, vins orange, vins mutés (`src/content/service.ts`).
-- Verres à utiliser, résumé par type de vin (`src/content/service.ts`).
-- Vin bouchonné ou vin passé : comment les reconnaître (`src/content/service.ts`).
 - Adresse e-mail du conseiller et service d'envoi pour la notification des demandes de vins (`supabase/functions/notify-wine-request`).
-- Déjà présents avant ce lot : portrait de Benjamin, photos de ses soirées, coordonnées, textes juridiques.
+- Portrait de Benjamin (`src/content/apropos.ts`), coordonnées, textes juridiques.
 
 ### Reste à faire après ce feedback
 
@@ -74,6 +83,8 @@ Le workflow `.github/workflows/pages.yml` construit la version de démo (`VITE_D
 
 ## Photos
 
-Photos d'ambiance Unsplash (licence Unsplash, usage commercial gratuit), optimisées en WebP dans `public/photos/`. Photos de régions (fiche vin) : Wikimedia Commons, domaine public ou CC0 uniquement, licence vérifiée fichier par fichier, `region-{clé}-800.webp` et `-1600.webp`, servies par le cache d'exécution et non précachées. Pour ajouter une région : déposer les deux fichiers, ajouter la clé à `PHOTOS_DISPONIBLES` (`src/lib/regions.ts`) et le crédit dans `CREDITS` et `CREDITS.md`. Régions reconnues sans photo pour l'instant : Corse, Sicile, Ribera del Duero, Maipo (aucune photo libre adaptée trouvée) ; Rheingau, Napa Valley, Oregon, Mendoza, Barossa, Marlborough, Stellenbosch (photo libre choisie et licence vérifiée, téléchargement refusé par Wikimedia, limite de débit : à relancer). Elles affichent la photo du pays, sinon l'image générale. Crédits : `public/photos/CREDITS.md` et page `/legal/credits-photos`. Pour remplacer une photo, déposez un fichier du même nom. Le portrait de Benjamin et les photos de ses soirées sont à fournir (emplacements marqués sur « Qui suis-je » et « Événements »).
+Fichiers WebP en deux tailles dans `public/photos/`. Registre unique (lieu, auteur, licence) : `src/content/photos.ts`, affiché sur `/legal/credits-photos`. Ambiance : Unsplash. Vignobles : Wikimedia Commons.
+
+La photo d'un vin est choisie dans `src/lib/regions.ts` : son cru, sinon sa région, sinon un visuel neutre ; jamais une autre région. Pour ajouter une région, déposer `region-{clé}-800.webp` et `-1600.webp`, ajouter la clé à `PHOTOS_DISPONIBLES` et le crédit au registre. Régions reconnues sans photo : Corse, Sicile, Ribera del Duero, Maipo, Rheingau, Napa, Oregon, Mendoza, Barossa, Marlborough, Stellenbosch.
 
 Voir `docs/DESIGN.md` pour le design contract.

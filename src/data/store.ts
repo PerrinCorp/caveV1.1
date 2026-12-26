@@ -25,6 +25,8 @@ export interface CaveState {
 }
 
 type Listener = () => void
+/** Au-delà, un nouveau clic sur + ou − crée une nouvelle ligne dans le journal. */
+const DELAI_SERIE = 5 * 60 * 1000
 
 /** Les dégustations d'un mouvement annulé ne comptent plus. */
 const live = (d: CaveData): CaveData => ({
@@ -39,9 +41,12 @@ export class CaveStore {
   private listeners = new Set<Listener>()
   private raw: CaveData = empty()
   private outbox: Op[] = []
-  private flushing = false
+  private running: Promise<void> | null = null
+  private again = false
   private snap: CaveState = { data: empty(), loading: true, offline: !navigator.onLine, pending: 0, lastSync: null, error: null }
   private started = false
+  /** Mouvements faits avec + ou −, et heure du dernier clic : le clic suivant peut les compléter. */
+  private ajustes = new Map<string, number>()
 
   constructor(public clientId: string, public session: Session) {}
 
@@ -85,8 +90,18 @@ export class CaveStore {
   private onOnline = () => { this.set({ offline: false }); void this.sync() }
   private onOffline = () => this.set({ offline: true })
 
-  /** PWA-06 : envoi des modifications en attente, puis rechargement depuis le serveur (source de vérité). */
-  async sync() {
+  /**
+   * PWA-06 : envoi des modifications en attente, puis rechargement depuis le serveur (source de vérité).
+   * Une seule synchronisation à la fois : une demande reçue pendant ce temps relance un tour, et toutes attendent la fin.
+   */
+  sync(): Promise<void> {
+    this.again = true
+    this.running ??= (async () => {
+      try { while (this.again) { this.again = false; await this.syncOnce() } } finally { this.running = null }
+    })()
+    return this.running
+  }
+  private async syncOnce() {
     if (!navigator.onLine) { this.set({ offline: true }); return }
     try {
       await this.flush()
@@ -101,17 +116,12 @@ export class CaveStore {
   }
 
   private async flush() {
-    if (this.flushing || !this.outbox.length) return
-    this.flushing = true
-    try {
-      const batch = [...this.outbox]
-      await remote.push(this.clientId, batch, this.session)
-      this.outbox = this.outbox.filter((o) => !batch.some((b) => b.id === o.id))
-      this.publish()
-      await this.persist()
-    } finally {
-      this.flushing = false
-    }
+    if (!this.outbox.length) return
+    const batch = [...this.outbox]
+    await remote.push(this.clientId, batch, this.session)
+    this.outbox = this.outbox.filter((o) => !batch.some((b) => b.id === o.id))
+    this.publish()
+    await this.persist()
   }
 
   private dispatch(op: Op) {
@@ -177,12 +187,25 @@ export class CaveStore {
     return movement
   }
 
-  /** "J'ouvre une bouteille" : un geste, avec note et commentaire facultatifs. */
-  openBottle(lineId: string, qty = 1, date?: string, tasting?: Partial<Pick<Tasting, 'note' | 'commentaire' | 'plat' | 'occasion' | 'ressenti'>>) {
-    const mv = this.addMovement(lineId, { sens: 'sortie', type: 'Consommation', qty, date })
-    let t: Tasting | undefined
-    if (tasting && Object.values(tasting).some((v) => v != null && v !== '')) t = this.saveTasting({ movementId: mv.id, lineId, ...tasting })
-    return { movementId: mv.id, tastingId: t?.id }
+  /**
+   * « J'ouvre » : retire une bouteille tout de suite, puis attend l'enregistrement.
+   * Refus du serveur : la bouteille est remise en stock et l'erreur est transmise. Hors ligne : la sortie reste en attente d'envoi.
+   */
+  openOne(lineId: string): { movementId: string; saved: Promise<void> } {
+    if (this.qty(lineId) <= 0) throw new Error('Il n\'y a plus de bouteille en stock pour ce vin.')
+    const { id } = this.addMovement(lineId, { sens: 'sortie', type: 'Consommation', qty: 1 })
+    const concerne = (o: Op) => o.kind === 'movement.add' && o.movement.id === id
+    const saved = (async () => {
+      if (!navigator.onLine) return
+      await this.sync()
+      if (!navigator.onLine || !this.outbox.some(concerne)) return
+      this.outbox = this.outbox.filter((o) => !concerne(o))
+      this.raw = { ...this.raw, movements: this.raw.movements.filter((m) => m.id !== id) }
+      this.publish()
+      await this.persist()
+      throw new Error('L\'ouverture n\'a pas pu être enregistrée. La bouteille est remise en stock.')
+    })()
+    return { movementId: id, saved }
   }
 
   saveTasting(t: Partial<Tasting> & { movementId: string; lineId: string }): Tasting {
@@ -196,12 +219,41 @@ export class CaveStore {
     return tasting
   }
 
-  /** Annuler une ouverture juste après validation : suppression logique du mouvement (RG-07). */
+  /**
+   * Boutons + et − : une bouteille de plus ou de moins. Des clics rapprochés dans le même sens, sur le même vin,
+   * complètent le même mouvement : une seule ligne dans le journal.
+   */
+  adjust(lineId: string, pas: 1 | -1): Movement {
+    // Dernier mouvement encore valable sur ce vin : si « J'ouvre » est passé entre-temps, c'est une nouvelle ligne.
+    const prev = this.raw.movements.filter((m) => m.lineId === lineId && !m.supprimeLe)
+      .reduce<Movement | undefined>((a, m) => (!a || m.creeLe >= a.creeLe ? m : a), undefined)
+    const suite = prev && Date.now() - (this.ajustes.get(prev.id) ?? 0) < DELAI_SERIE && Math.sign(prev.qty) === pas && prev.date === today()
+    let m: Movement
+    if (suite) {
+      if (pas < 0 && this.qty(lineId) <= 0) throw new Error('Il n\'y a plus de bouteille en stock pour ce vin.')
+      m = { ...prev, qty: prev.qty + pas }
+      this.dispatch({ id: uid(), kind: 'movement.add', movement: m, at: new Date().toISOString() })
+    } else {
+      m = this.addMovement(lineId, pas > 0 ? { sens: 'entree', type: 'Autre entrée', qty: 1 } : { sens: 'sortie', type: 'Autre sortie', qty: 1 })
+    }
+    this.ajustes.set(m.id, Date.now())
+    return m
+  }
+
+  /** Annuler un mouvement : suppression logique (RG-07). Refusé si les bouteilles entrées sont déjà ressorties. */
   undoMovement(movementId: string) {
     const m = this.raw.movements.find((x) => x.id === movementId)
-    if (!m) return
+    if (!m || m.supprimeLe) return
+    if (m.qty > 0 && this.qty(m.lineId) - m.qty < 0) throw new Error('Impossible d\'annuler cet ajout : une partie des bouteilles est déjà sortie du stock.')
     const now = new Date().toISOString()
     this.dispatch({ id: uid(), kind: 'movement.add', movement: { ...m, supprimeLe: now }, at: now })
+  }
+  /** Rétablir un mouvement annulé par erreur. Sa dégustation, conservée, réapparaît avec lui. */
+  restoreMovement(movementId: string) {
+    const m = this.raw.movements.find((x) => x.id === movementId)
+    if (!m || !m.supprimeLe) return
+    if (m.qty < 0 && this.qty(m.lineId) + m.qty < 0) throw new Error('Il n\'y a plus assez de bouteilles en stock pour rétablir cette sortie.')
+    this.dispatch({ id: uid(), kind: 'movement.add', movement: { ...m, supprimeLe: undefined }, at: new Date().toISOString() })
   }
 
   addComment(lineId: string, texte: string) {
