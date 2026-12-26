@@ -16,12 +16,9 @@ Décidé : l'intervention sur place se fait dans un rayon de 25 km autour de Li�
 
 ## 2. Accords, catalogue et conseils déjà présents chez Claire
 
-À trancher avant tout retrait ; rien n'a été enlevé.
+Décidé : l'offre Digital comprend des accords mets et vins classiques ; l'offre Sommelier, des accords plus recherchés et personnalisés. Les plats affichés sur les fiches de Claire (« Viandes rouges », « Gibier ») et le filtre « Accords » sont donc conservés.
 
-- **Fiche d'un vin, carte « Accords »** : des plats (« Viandes rouges », « Gibier ») saisis avec le vin. Ce ne sont pas des accords rédigés par le sommelier, mais ils peuvent brouiller la différence avec l'offre Sommelier.
-- **Filtre « Accords »** de la liste des vins, fondé sur ces mêmes plats.
-- **Commentaires du conseiller** sur les fiches, et bouton **« Demander des vins »**.
-- L'espace de Claire ne contient pas le catalogue de 3 000 références.
+Restent aussi en place les commentaires du conseiller et le bouton « Demander des vins ». L'espace de Claire ne contient pas le catalogue de 3 000 références.
 
 ## 3. Catégories de service
 

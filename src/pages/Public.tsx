@@ -267,7 +267,7 @@ export function Services() {
             <table>
               <thead><tr><th scope="col">Fonctionnalité</th>{OFFRES.map((o) => <th key={o.cle} scope="col">{o.nom}</th>)}</tr></thead>
               <tbody>{FONCTIONNALITES.map((f) => (
-                <tr key={f.cle}><th scope="row">{f.label}{f.detail && <span className="detail">{f.detail}</span>}</th>{OFFRES.map((o) => <td key={o.cle} className={'acces-' + f.acces[o.cle]}>{ACCES_LABEL[f.acces[o.cle]]}</td>)}</tr>
+                <tr key={f.cle}><th scope="row">{f.label}{f.detail && <span className="detail">{f.detail}</span>}</th>{OFFRES.map((o) => <td key={o.cle} className={'acces-' + f.acces[o.cle]}>{f.niveau?.[o.cle] ?? ACCES_LABEL[f.acces[o.cle]]}</td>)}</tr>
               ))}</tbody>
             </table>
           </div>

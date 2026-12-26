@@ -18,7 +18,7 @@ export const OFFRES: Offre[] = [
     cle: 'digital', nom: 'Digital', prixMois: 9.99, prixAn: 99,
     accroche: 'Votre cave, toujours à jour.',
     description: 'Suivez vos bouteilles, retrouvez-les facilement et gardez votre inventaire à jour, où que vous soyez.',
-    avantages: [{ texte: 'Accès à votre espace personnel « Ma cave »' }, { texte: 'Gestion de votre cave à vin' }, { texte: 'Inventaire de vos bouteilles' }],
+    avantages: [{ texte: 'Accès à votre espace personnel « Ma cave »' }, { texte: 'Gestion de votre cave à vin' }, { texte: 'Inventaire de vos bouteilles' }, { texte: 'Accords mets et vins classiques' }],
     bouton: 'Choisir Digital',
   },
   {
