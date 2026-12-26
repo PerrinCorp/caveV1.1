@@ -9,7 +9,6 @@ Ce document rassemble ce qui demande votre accord : choix proposés, listes de c
 | Orthographe de l'école « AIVA » | Écrit comme dans vos instructions (`src/content/apropos.ts`) |
 | Ajout d'une bouteille par le client | Inchangé : « Ajouter un vin » et le bouton « + » de la fiche restent disponibles |
 | Température des rouges intermédiaires (12 à 16 °C) | « Température à confirmer » sur les fiches concernées |
-| Suppression des demandes de soirée dans la base de données | Code retiré, tables conservées, voir la section 6 |
 | Photo par défaut des nouveaux vins | Automatique : cru, puis région, puis visuel neutre |
 | Abonnement de chaque client en base de données | Fonctionne en démo ; modification proposée, voir la section 5 |
 | Bouton du hero « Accéder à ma carte » | Laissé à « Accéder à ma cave », car « carte » semble être une faute de frappe |
@@ -89,13 +88,13 @@ Les articles et pages déjà enregistrés dans Supabase n'ont pas été relus : 
 
 ## 5. Base de données : proposition
 
-`docs/propositions/0004_abonnement.sql` ajoute l'abonnement de chaque client et, si vous le souhaitez, la catégorie de service de chaque vin. Le fichier n'est pas dans `supabase/migrations/` et n'a pas été exécuté. Tant qu'il n'est pas validé, l'abonnement s'affiche seulement dans la démo.
+`docs/propositions/0005_abonnement.sql` ajoute l'abonnement de chaque client et, si vous le souhaitez, la catégorie de service de chaque vin. Le fichier n'est pas dans `supabase/migrations/` et n'a pas été exécuté. Tant qu'il n'est pas validé, l'abonnement s'affiche seulement dans la démo.
 
 ## 6. Dashboard admin
 
 Décidé : toutes les fonctionnalités de soirée sont retirées du code, dashboard compris (compteur, menu, page, onglet de la fiche client, accès aux données).
 
-Restent dans Supabase les tables `soiree_requests` et `soiree_internal_notes`, invisibles sur le site. Leur suppression efface les demandes déjà reçues : elle est proposée dans `docs/propositions/0005_retrait_soirees.sql`, non exécutée.
+Décidé aussi : les tables `soiree_requests` et `soiree_internal_notes` sont supprimées par la migration `supabase/migrations/0004_retrait_soirees.sql`. **Elle reste à exécuter sur Supabase**, après la mise en ligne. Elle efface définitivement les demandes reçues : vérifiez d'abord leur nombre avec `select count(*) from soiree_requests;`.
 
 L'onglet « Services » du dashboard existe toujours, mais ne pilote plus le site public : les deux offres sont dans `src/content/offres.ts`.
 

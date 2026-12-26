@@ -30,7 +30,7 @@ export interface Client {
   derniereActivite?: string
   /** Fin d'abonnement (AAAA-MM-JJ), saisie par le conseiller. */
   finAcces?: string
-  /** Abonnement du client. Pas encore de colonne en base (voir docs/propositions/0004_abonnement.sql) : absent hors démo. */
+  /** Abonnement du client. Pas encore de colonne en base (voir docs/propositions/0005_abonnement.sql) : absent hors démo. */
   abonnement?: Abonnement
 }
 
