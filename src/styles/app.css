@@ -267,7 +267,24 @@ a.card:hover { border-color: var(--text-2); }
 .sheet { width: 100%; max-width: 560px; max-height: 92dvh; overflow: auto; background: var(--surface); border-radius: var(--r-lg) var(--r-lg) 0 0; padding: var(--s6) var(--s4) calc(var(--s6) + env(safe-area-inset-bottom)); animation: up .22s ease-out; }
 @media (min-width: 720px) { .sheet-wrap { align-items: center; } .sheet { border-radius: var(--r-lg); } }
 @keyframes up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
-.note-input { display: grid; grid-template-columns: 1fr 84px; gap: var(--s3); align-items: center; }
+/* Curseur de note : grand rond (60 px) qui porte la note, sur une piste remplie jusqu'à lui */
+.note-input { display: grid; gap: var(--s2); }
+.note-pied { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); }
+.note-pied input { width: 96px; }
+.note-rond { --d: 60px; position: relative; height: var(--d); }
+.note-rond::before { content: ''; position: absolute; inset: calc(50% - 5px) 0; border-radius: 999px;
+  background: linear-gradient(90deg, var(--c) calc(var(--d) / 2 + var(--p) * (100% - var(--d))), color-mix(in srgb, var(--text) 18%, transparent) 0); }
+.note-rond.vide::before { background: color-mix(in srgb, var(--text) 18%, transparent); }
+.note-rond input[type='range'] { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; background: transparent; -webkit-appearance: none; appearance: none; cursor: grab; touch-action: pan-y; }
+.note-rond input[type='range']:active { cursor: grabbing; }
+.note-input .note-rond input[type='range']:is(:focus, :focus-visible) { outline: none; box-shadow: none; }
+.note-rond input::-webkit-slider-runnable-track { height: var(--d); background: transparent; }
+.note-rond input::-webkit-slider-thumb { -webkit-appearance: none; width: var(--d); height: var(--d); border: 0; border-radius: 50%; background: transparent; }
+.note-rond input::-moz-range-track { background: transparent; }
+.note-rond input::-moz-range-thumb { width: var(--d); height: var(--d); border: 0; border-radius: 50%; background: transparent; }
+.note-rond-valeur { position: absolute; top: 0; left: calc(var(--p) * (100% - var(--d))); width: var(--d); height: var(--d); display: grid; place-items: center; border-radius: 50%; background: var(--c); color: var(--surface); border: 4px solid var(--surface); box-shadow: 0 0 0 2px var(--c), 0 4px 12px rgb(0 0 0 / .25); font-size: var(--t-lg); font-weight: 700; pointer-events: none; transition: background-color .15s; }
+.note-rond.vide .note-rond-valeur { background: var(--surface); color: var(--text); }
+.note-rond input:focus-visible + .note-rond-valeur { outline: 3px solid var(--focus); outline-offset: 4px; }
 input[type='range'] { width: 100%; height: 36px; accent-color: var(--primary); }
 
 .toast-zone { position: fixed; left: 0; right: 0; bottom: calc(var(--tabbar-h) + 12px + env(safe-area-inset-bottom)); z-index: 80; display: grid; gap: 8px; justify-items: center; padding: 0 var(--s4); pointer-events: none; }
