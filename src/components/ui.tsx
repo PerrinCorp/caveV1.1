@@ -155,7 +155,7 @@ export function Sheet({ title, onClose, children }: { title: string; onClose: ()
     const root = document.getElementById('root')
     openSheets++
     root?.setAttribute('inert', '')
-    const first = ref.current?.querySelector<HTMLElement>('input, select, textarea, button:not([aria-label="Fermer"]), [href]')
+    const first = ref.current?.querySelector<HTMLElement>('[role="slider"], input, select, textarea, button:not([aria-label="Fermer"]), [href]')
     ;(first ?? ref.current)?.focus()
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); closeRef.current() } }
     const el = ref.current

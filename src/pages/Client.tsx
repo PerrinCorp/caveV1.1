@@ -17,7 +17,7 @@ import { resetDemo } from '../data/demo'
 import { OBJET_ACCES, contactUrl, finAcces } from '../lib/acces'
 import { offre } from '../content/offres'
 import { CONSEIL_CARAFE } from '../content/service'
-import { DemandeVinsButton, MesDemandesVins } from '../components/WineRequests'
+import { DemandeVinsButton } from '../components/WineRequests'
 
 /** Sélection de l'aperçu : favoris d'abord, en alternant les couleurs et les bulles pour montrer la variété de la cave. */
 function selectionApercu(stock: Row[], max = 6): Row[] {
@@ -326,8 +326,6 @@ export function Profil() {
           </>
         )}
       </div>
-
-      <MesDemandesVins />
 
       <div className="panel stack"><h2>Affichage</h2><ThemeToggle /></div>
 

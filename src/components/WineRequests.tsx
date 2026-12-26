@@ -4,9 +4,8 @@ import { useAuth } from '../lib/auth'
 import { useAsync } from '../lib/hooks'
 import { useToast } from '../lib/toast'
 import type { WineRequest } from '../lib/types'
-import { fmtDate } from '../lib/wine'
 import { AFournir } from './BienServir'
-import { Empty, Field, Loading, Sheet } from './ui'
+import { Empty, Field, Sheet } from './ui'
 
 export const STATUT_DEMANDE_VIN: Record<WineRequest['statut'], string> = {
   nouvelle: 'Nouvelle', en_cours: 'En cours', proposee: 'Proposition envoyée', livree: 'Livrée', annulee: 'Annulée',
@@ -22,7 +21,7 @@ export function DemandeVinBadge({ statut }: { statut: WineRequest['statut'] }) {
 }
 
 /** Formulaire « Demander des vins » (tiroir), conditions affichées avant l'envoi. */
-export function DemandeVinsSheet({ onClose, onSent }: { onClose: () => void; onSent?: () => void }) {
+export function DemandeVinsSheet({ onClose }: { onClose: () => void }) {
   const { session } = useAuth()
   const toast = useToast()
   const settings = useAsync(() => remote.getSettings(), [])
@@ -38,8 +37,8 @@ export function DemandeVinsSheet({ onClose, onSent }: { onClose: () => void; onS
     setBusy(true); setErr(null)
     try {
       await remote.createWineRequest({ clientId: session!.clientId!, budget: val('budget'), recherche: val('recherche'), commune: val('commune'), delai: val('delai') || undefined })
-      toast('Demande envoyée à Benjamin. Vous suivez son avancement dans votre profil.')
-      onSent?.(); onClose()
+      toast('Demande envoyée à Benjamin.')
+      onClose()
     } catch (x) { setErr((x as Error).message) } finally { setBusy(false) }
   }
 
@@ -70,39 +69,15 @@ export function DemandeVinsSheet({ onClose, onSent }: { onClose: () => void; onS
 }
 
 /** Bouton discret « Demander des vins » (abonnés seulement). */
-export function DemandeVinsButton({ onSent }: { onSent?: () => void }) {
+export function DemandeVinsButton() {
   const { session } = useAuth()
   const [open, setOpen] = useState(false)
   if (session?.role !== 'client' || !session.clientId) return null
   return (
     <>
       <button className="btn btn-line btn-sm" onClick={() => setOpen(true)} aria-haspopup="dialog">Demander des vins</button>
-      {open && <DemandeVinsSheet onClose={() => setOpen(false)} onSent={onSent} />}
+      {open && <DemandeVinsSheet onClose={() => setOpen(false)} />}
     </>
-  )
-}
-
-/** Les demandes de l'abonné et leur statut. */
-export function MesDemandesVins() {
-  const { session } = useAuth()
-  const { data, loading, reload } = useAsync(() => remote.listWineRequests(session!.clientId!), [session?.clientId])
-  return (
-    <div className="panel stack">
-      <div className="row-between"><h2 style={{ margin: 0 }}>Mes demandes de vins</h2><DemandeVinsButton onSent={reload} /></div>
-      {loading ? <Loading /> : !data?.length ? <p className="small muted" style={{ margin: 0 }}>Aucune demande pour l'instant. Benjamin peut vous trouver des vins selon votre budget.</p> : (
-        <div className="list small">
-          {data.map((r) => (
-            <div key={r.id} className="row-between" style={{ alignItems: 'start' }}>
-              <div style={{ minWidth: 0, flex: 1 }}>
-                <div>{r.recherche}</div>
-                <div className="xs muted">{fmtDate(r.creeLe)} · {r.budget} · {r.commune}{r.delai ? ` · ${r.delai}` : ''}</div>
-              </div>
-              <DemandeVinBadge statut={r.statut} />
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
   )
 }
 

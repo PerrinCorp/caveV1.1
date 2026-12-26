@@ -1,30 +1,78 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react'
 import type { CaveLine, Movement, Tasting } from '../lib/types'
 import type { CaveStore } from '../data/store'
 import { MOTIFS_ENTREE, MOTIFS_SORTIE, OCCASIONS, RESSENTIS, fmtNote, today } from '../lib/wine'
 import { useToast } from '../lib/toast'
 import { Field, Sheet, noteBand } from './ui'
 
-/** Note de 0 à 5 : un grand rond à faire glisser, avec la note dedans et la couleur du barème. Saisie au clavier possible à côté. */
+const CX = 130, R = 86
+/** Point du cadran pour une note (0 et 5 en haut, sens des aiguilles d'une montre), à la distance r du centre. */
+const surCadran = (n: number, r: number) => ({ x: CX + r * Math.sin((n / 5) * 2 * Math.PI), y: CX - r * Math.cos((n / 5) * 2 * Math.PI) })
+const PERIMETRE = 2 * Math.PI * R
+
+/** Note de 0 à 5 sur un anneau gradué : on tourne pour le remplir, la note s'affiche au centre. Saisie au clavier possible dessous. */
 export function NoteInput({ value, onChange }: { value: string; onChange: (v: string) => void }) {
   const lue = value.trim() === '' ? NaN : Number(value.replace(',', '.'))
   const notee = Number.isFinite(lue) && lue >= 0 && lue <= 5
-  const n = notee ? lue : 2.5
+  const n = notee ? lue : 0
   const b = notee ? noteBand(n) : null
-  const choisir = (v: string) => onChange(v.replace('.', ','))
+  const svg = useRef<SVGSVGElement>(null)
+  const zone = useRef<SVGCircleElement>(null)
+  const derniere = useRef<number | null>(null) // note pendant le geste, null hors geste
+  // Au doigt, un geste commencé sur l'anneau ne doit pas faire défiler le tiroir (touch-action n'agit pas sur une forme SVG ;
+  // React écoute touchstart en mode passif, d'où l'écouteur posé à la main).
+  useEffect(() => {
+    const el = zone.current!
+    const bloquer = (e: TouchEvent) => { if (e.cancelable) e.preventDefault() }
+    el.addEventListener('touchstart', bloquer, { passive: false })
+    return () => el.removeEventListener('touchstart', bloquer)
+  }, [])
+  const choisir = (v: number) => onChange(fmtNote(Math.round(Math.min(5, Math.max(0, v)) * 10) / 10))
+
+  const suivre = (e: PointerEvent) => {
+    const box = svg.current!.getBoundingClientRect()
+    const angle = Math.atan2(e.clientX - box.left - box.width / 2, box.top + box.height / 2 - e.clientY)
+    let v = ((angle + 2 * Math.PI) % (2 * Math.PI)) / (2 * Math.PI) * 5
+    // En passant par le haut, la note s'arrête à 5 (ou à 0) au lieu de sauter de l'un à l'autre.
+    const avant = derniere.current
+    if (avant != null && Math.abs(v - avant) > 2.5) v = avant > 2.5 ? 5 : 0
+    derniere.current = v
+    choisir(v)
+  }
+  const clavier = (e: KeyboardEvent) => {
+    const pas: Record<string, number> = { ArrowRight: .1, ArrowUp: .1, ArrowLeft: -.1, ArrowDown: -.1, PageUp: .5, PageDown: -.5 }
+    if (e.key in pas) choisir((notee ? n : 2.5) + pas[e.key])
+    else if (e.key === 'Home') choisir(0)
+    else if (e.key === 'End') choisir(5)
+    else return
+    e.preventDefault()
+  }
+  const poignee = surCadran(n, R)
   return (
-    <div className="note-input">
-      <div className={'note-rond' + (notee ? '' : ' vide')} style={{ ['--p' as string]: n / 5, ['--c' as string]: b?.css ?? 'var(--text-2)' }}>
-        {/* Toucher le rond sans le déplacer valide la note affichée : l'événement « change » ne part pas dans ce cas. */}
-        <input type="range" min={0} max={5} step={0.1} value={n} onChange={(e) => choisir(e.target.value)}
-          onPointerUp={(e) => { if (!notee) choisir(e.currentTarget.value) }}
-          aria-label="Note de 0 à 5" aria-valuetext={b ? `${fmtNote(n)} sur 5, ${b.label.toLowerCase()}` : 'Pas encore noté'} />
-        <span className="note-rond-valeur num" aria-hidden="true">{notee ? fmtNote(n) : '?'}</span>
+    <div className="note-input" style={{ ['--c' as string]: b?.css ?? 'var(--text-2)' }}>
+      <div className="note-anneau" role="slider" tabIndex={0} aria-label="Note de 0 à 5" aria-valuemin={0} aria-valuemax={5} aria-valuenow={notee ? n : undefined}
+        aria-valuetext={b ? `${fmtNote(n)} sur 5, ${b.label.toLowerCase()}` : 'Pas encore noté'} onKeyDown={clavier}>
+        <svg ref={svg} viewBox="0 0 260 260" width="100%" height="100%" aria-hidden="true">
+          <circle className="piste" cx={CX} cy={CX} r={R} />
+          {notee && <circle className="rempli" cx={CX} cy={CX} r={R} transform={`rotate(-90 ${CX} ${CX})`} strokeDasharray={`${(n / 5) * PERIMETRE} ${PERIMETRE}`} />}
+          {Array.from({ length: 50 }, (_, i) => {
+            const v = i / 10, a = surCadran(v, 103), z = surCadran(v, i % 10 === 0 ? 111 : i % 5 === 0 ? 108 : 105.5)
+            return <line key={i} className={i % 10 === 0 ? 'fort' : undefined} x1={a.x} y1={a.y} x2={z.x} y2={z.y} />
+          })}
+          {[1, 2, 3, 4, 5].map((v) => { const c = surCadran(v, 121); return <text key={v} x={c.x} y={c.y}>{v}</text> })}
+          <circle className="poignee" cx={poignee.x} cy={poignee.y} r={17} />
+          {/* Zone sensible : l'anneau seulement, plus large que ce qu'on voit. Le reste laisse défiler la page. */}
+          <circle ref={zone} className="zone" cx={CX} cy={CX} r={R}
+            onPointerDown={(e) => { e.currentTarget.setPointerCapture(e.pointerId); derniere.current = null; suivre(e) }}
+            onPointerMove={(e) => { if (derniere.current != null) suivre(e) }}
+            onPointerUp={() => { derniere.current = null }} onPointerCancel={() => { derniere.current = null }} />
+        </svg>
+        <div className="note-centre" aria-hidden="true">
+          <span className="note-chiffre num">{notee ? fmtNote(n) : '?'}</span>
+          <span className="small">{b ? b.label : 'Tournez l\'anneau'}</span>
+        </div>
       </div>
-      <div className="note-pied">
-        <span className="small" aria-hidden="true">{b ? <b>{b.label}</b> : 'Faites glisser le rond'}</span>
-        <input type="text" inputMode="decimal" value={value} placeholder="Ex. 4,3" aria-label="Note au clavier" onChange={(e) => onChange(e.target.value)} />
-      </div>
+      <input type="text" inputMode="decimal" value={value} placeholder="Ex. 4,3" aria-label="Note au clavier" onChange={(e) => onChange(e.target.value)} />
     </div>
   )
 }
