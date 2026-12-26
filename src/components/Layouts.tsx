@@ -146,7 +146,7 @@ export function AdminLayout() {
   if (loading) return <div className="container"><Loading /></div>
   if (!session) return <Navigate to="/connexion" state={{ from: loc.pathname }} replace />
   if (session.role !== 'admin') return <Navigate to="/ma-cave" replace />
-  const items = [['/admin', 'Tableau de bord', true], ['/admin/clients', 'Clients', false], ['/admin/vins', 'Demandes de vins', false], ['/admin/soirees', 'Demandes de soirée', false], ['/admin/contacts', 'Messages', false], ['/admin/contenu', 'Contenu du site', false]] as const
+  const items = [['/admin', 'Tableau de bord', true], ['/admin/clients', 'Clients', false], ['/admin/vins', 'Demandes de vins', false], ['/admin/contacts', 'Messages', false], ['/admin/contenu', 'Contenu du site', false]] as const
   return (
     <>
       <UpdateBanner />

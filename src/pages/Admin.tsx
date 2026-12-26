@@ -5,12 +5,11 @@ import { TastingSheet } from '../components/Sheets'
 import { CaveProvider, useCaveCtx } from '../lib/cavectx'
 import { useAsync } from '../lib/hooks'
 import { useToast } from '../lib/toast'
-import type { Article, ContactRequest, Service, SoireeRequest, Tasting, WineRequest } from '../lib/types'
+import type { Article, ContactRequest, Service, Tasting, WineRequest } from '../lib/types'
 import { AucuneDemande, STATUT_DEMANDE_VIN, ZONE_LIVRAISON } from '../components/WineRequests'
 import { COULEURS, STATUTS, couleurLabel, fmtDate, fmtDateTime, fmtEuro, fmtNote, plural, profil, rows } from '../lib/wine'
 import { remote } from '../data'
 import type { ClientRow } from '../data/remote'
-import { STATUT_SOIREE } from '../lib/soirees'
 import { CATEGORIES as CATS } from '../content/articles'
 import { finAcces, finAccesLabel } from '../lib/acces'
 
@@ -26,7 +25,6 @@ const compteColor = { invite: 'var(--st-garde)', actif: 'var(--st-pret)', desact
 
 export function AdminDashboard() {
   const clients = useAsync(() => remote.listClients(), [])
-  const soirees = useAsync(() => remote.listSoirees(), [])
   const contacts = useAsync(() => remote.listContacts(), [])
   const demandes = useAsync(() => remote.listWineRequests(), [])
   const caves = useAsync(async () => {
@@ -37,7 +35,6 @@ export function AdminDashboard() {
   const c = clients.data ?? []
   const actifs = c.filter((x) => x.statut === 'actif')
   const bouteilles = c.reduce((s, x) => s + x.bouteilles, 0)
-  const nouvelles = (soirees.data ?? []).filter((s) => s.statut === 'nouvelle')
   const msgs = (contacts.data ?? []).filter((m) => m.statut === 'nouveau')
   const vins = (demandes.data ?? []).filter((d) => d.statut === 'nouvelle')
   const opportunites = (caves.data ?? []).map(({ c, data }) => {
@@ -53,7 +50,6 @@ export function AdminDashboard() {
       <div className="kpis" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))' }}>
         <Link to="/admin/clients" className="kpi" style={{ textDecoration: 'none', color: 'inherit' }}><b className="num">{actifs.length} / {c.length}</b><span>{actifs.length > 1 ? 'clients actifs' : 'client actif'}, {plural(c.filter((x) => x.statut === 'invite').length, 'invitation')} en attente</span></Link>
         <div className="kpi"><b className="num">{bouteilles}</b><span>bouteilles gérées, toutes caves</span></div>
-        <Link to="/admin/soirees" className="kpi" style={{ textDecoration: 'none', color: 'inherit' }}><b className="num">{nouvelles.length}</b><span>{nouvelles.length > 1 ? 'demandes' : 'demande'} de soirée à traiter</span></Link>
         <Link to="/admin/vins" className="kpi" style={{ textDecoration: 'none', color: 'inherit' }}><b className="num">{vins.length}</b><span>{vins.length > 1 ? 'demandes' : 'demande'} de vins à traiter</span></Link>
         <Link to="/admin/contacts" className="kpi" style={{ textDecoration: 'none', color: 'inherit' }}><b className="num">{msgs.length}</b><span>{msgs.length > 1 ? 'messages non lus' : 'message non lu'}</span></Link>
       </div>
@@ -69,10 +65,9 @@ export function AdminDashboard() {
         </div>
         <div className="panel stack">
           <h2>À traiter</h2>
-          {nouvelles.map((s) => <div key={s.id} className="row-between"><Link to="/admin/soirees">{s.clientNom} : {s.typeSoiree}</Link><span className="small muted">{s.dateSouhaitee ? fmtDate(s.dateSouhaitee) : 'Date à fixer'}</span></div>)}
           {vins.map((d) => <div key={d.id} className="row-between"><Link to="/admin/vins">{d.clientNom ?? 'Client'} : demande de vins</Link><span className="small muted">{fmtDate(d.creeLe)}</span></div>)}
           {msgs.map((m) => <div key={m.id} className="row-between"><Link to="/admin/contacts">{m.nom} : {m.objet}</Link><span className="small muted">{fmtDate(m.creeLe)}</span></div>)}
-          {!nouvelles.length && !msgs.length && !vins.length && <p className="muted small" style={{ margin: 0 }}>Rien en attente.</p>}
+          {!msgs.length && !vins.length && <p className="muted small" style={{ margin: 0 }}>Rien en attente.</p>}
         </div>
       </div>
     </div>
@@ -155,7 +150,7 @@ export function Client360Layout() {
   const toast = useToast()
   if (loading) return <Loading />
   if (!client) return <Empty title="Client introuvable" action={<Link to="/admin/clients" className="btn btn-primary">Retour aux clients</Link>} />
-  const tabs = [['', 'Synthèse'], ['catalogue', 'Cave'], ['consommation', 'Consommation'], ['vins', 'Demandes de vins'], ['soirees', 'Soirées'], ['notes', 'Notes internes'], ['journal', 'Journal']]
+  const tabs = [['', 'Synthèse'], ['catalogue', 'Cave'], ['consommation', 'Consommation'], ['vins', 'Demandes de vins'], ['notes', 'Notes internes'], ['journal', 'Journal']]
   return (
     <CaveProvider clientId={client.id}>
       <div className="stack">
@@ -289,33 +284,6 @@ export function ClientJournal() {
       <tbody>{data.map((a) => <tr key={a.id}><td>{fmtDateTime(a.date)}</td><td>{a.auteurRole === 'admin' ? 'Conseiller' : 'Client'}</td><td>{a.resume}</td></tr>)}</tbody></table></div>
   )
 }
-
-function SoireeList({ clientId }: { clientId?: string }) {
-  const toast = useToast()
-  const { data, loading, reload } = useAsync(() => remote.listSoirees(clientId), [clientId])
-  if (loading) return <Loading />
-  if (!data?.length) return <Empty title="Aucune demande de soirée" />
-  const change = async (s: SoireeRequest, patch: Partial<SoireeRequest>) => { await remote.updateSoiree(s.id, patch); toast('Demande mise à jour.'); reload() }
-  return (
-    <div className="stack">
-      {data.map((s) => (
-        <div key={s.id} className="panel stack">
-          <div className="row-between"><div><b>{s.clientNom ?? 'Client'}</b> · {s.typeSoiree}</div>
-            <select aria-label="Statut de la demande" value={s.statut} onChange={(e) => change(s, { statut: e.target.value as SoireeRequest['statut'] })} style={{ width: 'auto' }}>
-              {Object.entries(STATUT_SOIREE).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-            </select>
-          </div>
-          <div className="small muted">{s.dateSouhaitee ? fmtDate(s.dateSouhaitee) : 'Date à fixer'} · {s.invites ?? '?'} invités · budget vins : {s.budgetVins ?? 'non précisé'}{s.utiliserCave ? ' · veut utiliser sa cave' : ''}</div>
-          {s.menu && <div className="small">Menu : {s.menu}</div>}
-          {s.remarques && <div className="small">Remarques : {s.remarques}</div>}
-          <div className="row"><label className="small" htmlFor={'dv' + s.id}>Référence du devis</label><input id={'dv' + s.id} type="text" defaultValue={s.referenceDevis ?? ''} style={{ maxWidth: 200 }} onBlur={(e) => { if (e.target.value !== (s.referenceDevis ?? '')) void change(s, { referenceDevis: e.target.value }) }} /></div>
-        </div>
-      ))}
-    </div>
-  )
-}
-export const ClientSoirees = () => { const { clientId } = useParams(); return <SoireeList clientId={clientId} /> }
-export const AllSoirees = () => <div className="stack"><h1>Demandes de soirée</h1><SoireeList /></div>
 
 function WineRequestList({ clientId }: { clientId?: string }) {
   const toast = useToast()

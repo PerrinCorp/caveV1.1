@@ -29,25 +29,25 @@ En mode démo (variables Supabase vides), les données sont locales à l'apparei
 
 - Site public : accueil, qui suis-je, services, articles (filtres, recherche, pagination), contact (anti-spam), pages légales (textes provisoires).
 - Espace client : tableau de bord, catalogue (recherche plein texte, filtres combinables, tris, état conservé dans l'URL), fiche vin avec frise de dégustation, « J'ouvre » en un clic avec annulation, note 0,0 à 5,0, commentaires, mouvements, journal, profil, export JSON.
-- Back-office : tableau de bord, clients et invitations, fiche 360 (synthèse, cave modifiable, consommation, soirées, notes internes, journal), demandes de soirée, messages, services et articles.
+- Back-office : tableau de bord, clients et invitations, fiche 360 (synthèse, cave modifiable, consommation, demandes de vins, notes internes, journal), demandes de vins, messages, services et articles.
 - PWA : manifeste, service worker, installation guidée (iPhone inclus), consultation et saisie hors ligne avec file d'attente et synchronisation, bandeau de mise à jour.
 - Règles : RG-01 à RG-06, RG-08 (journal d'audit côté base), RG-10, RG-14 (statut "à valider"), RG-17, RG-21. Sécurité par ligne (RLS) : un client ne voit jamais la cave d'un autre.
 
 ## Refonte du site et de « Ma cave »
 
-Cette refonte remplace plusieurs points du feedback plus bas : offres, panneau « Bien servir », photos, soirées côté public et client.
+Cette refonte remplace plusieurs points du feedback plus bas : offres, panneau « Bien servir », photos, soirées.
 
-- **À valider avant mise en ligne : `docs/A-VALIDER.md`** (décisions, catégories de service, corrections de texte, photos et licences, soirées du dashboard). Proposition de base de données : `docs/propositions/`.
+- **À valider avant mise en ligne : `docs/A-VALIDER.md`** (décisions, catégories de service, corrections de texte, photos et licences). Proposition de base de données : `docs/propositions/`.
 - Textes et données à modifier dans `src/content/` : `accueil.ts` (haut de page), `offres.ts` (noms, prix, avantages), `abonnements.ts` (ce que chaque offre débloque), `apropos.ts` (présentation et portrait), `service.ts` (températures et conseils), `photos.ts` (crédits et licences).
 - L'onglet « Services » du dashboard ne pilote plus le site public.
-- Soirées et événements retirés du site public et de l'espace client ; le dashboard les garde en attendant une décision.
+- Soirées et événements retirés de tout le code. Les tables Supabase restent en place : suppression proposée dans `docs/propositions/0005_retrait_soirees.sql`.
 - La fonction `send-contact` a changé (objet « Événement » retiré) : à redéployer.
 - Captures avant et après : `docs/captures/refonte/`.
 - Mode démo : la clé de stockage passe à `cave-demo-v3`.
 
 ## Feedback de Benjamin (décembre 2026)
 
-Un commit par point (`git log`). Décisions confirmées : abonnement récurrent, accès coupé à la date de fin ; le module des soirées accords mets et vins est conservé ; correspondance des stades de la vue Carré validée.
+Un commit par point (`git log`). Décisions confirmées : abonnement récurrent, accès coupé à la date de fin ; le module des soirées accords mets et vins, conservé à l'époque, est depuis retiré ; correspondance des stades de la vue Carré validée.
 
 1. **Deux offres.** « Accès à Ma cave » (abonnement) mise en avant sur l'accueil, la page Services et l'appel final ; « Déplacement et inventaire de cave » en option discrète, bouton « Demander un inventaire sur place ». Les trois anciens services sont retirés (seed et migration 0003). Fin d'abonnement (`clients.fin_acces`) saisie sur la fiche client, visible dans la liste avec un repère à 30 jours ; le client voit un rappel dans les 30 jours ; l'accès est coupé ensuite côté serveur (`my_client_id()`, migration 0002) et en démo.
 2. **Vins à boire jeunes.** Potentiel de garde sur la fiche vin (`garde` : `garde` ou `jeune`). « À boire dans les N ans » (1 à 10) depuis le millésime, ou l'année d'achat si non millésimé. Logique dans `src/lib/wine.ts` (`statut`, `validerPeriode`, `periodeJeune`).

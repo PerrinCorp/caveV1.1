@@ -9,7 +9,7 @@ Ce document rassemble ce qui demande votre accord : choix proposés, listes de c
 | Orthographe de l'école « AIVA » | Écrit comme dans vos instructions (`src/content/apropos.ts`) |
 | Ajout d'une bouteille par le client | Inchangé : « Ajouter un vin » et le bouton « + » de la fiche restent disponibles |
 | Température des rouges intermédiaires (12 à 16 °C) | « Température à confirmer » sur les fiches concernées |
-| Retrait des soirées dans le dashboard admin | Rien n'est retiré, voir la section 6 |
+| Suppression des demandes de soirée dans la base de données | Code retiré, tables conservées, voir la section 6 |
 | Photo par défaut des nouveaux vins | Automatique : cru, puis région, puis visuel neutre |
 | Abonnement de chaque client en base de données | Fonctionne en démo ; modification proposée, voir la section 5 |
 | Bouton du hero « Accéder à ma carte » | Laissé à « Accéder à ma cave », car « carte » semble être une faute de frappe |
@@ -91,15 +91,11 @@ Les articles et pages déjà enregistrés dans Supabase n'ont pas été relus : 
 
 `docs/propositions/0004_abonnement.sql` ajoute l'abonnement de chaque client et, si vous le souhaitez, la catégorie de service de chaque vin. Le fichier n'est pas dans `supabase/migrations/` et n'a pas été exécuté. Tant qu'il n'est pas validé, l'abonnement s'affiche seulement dans la démo.
 
-## 6. Soirées dans le dashboard admin
+## 6. Dashboard admin
 
-Code repéré, laissé en place :
+Décidé : toutes les fonctionnalités de soirée sont retirées du code, dashboard compris (compteur, menu, page, onglet de la fiche client, accès aux données).
 
-- `src/pages/Admin.tsx` : compteur et demandes récentes du tableau de bord, onglet « Soirées » de la fiche client, `SoireeList`, `ClientSoirees`, `AllSoirees` ;
-- `src/App.tsx` : routes `/admin/soirees` et `/admin/clients/:clientId/soirees` ;
-- `src/components/Layouts.tsx` : entrée « Demandes de soirée » du menu ;
-- `src/data/{remote,demo,supabase}.ts` : `listSoirees` et `updateSoiree` ; `src/lib/soirees.ts` ; type `SoireeRequest` ;
-- Supabase : tables `soiree_requests` et `soiree_internal_notes`, leurs règles d'accès et le déclencheur `soiree_client_guard`. Un client peut encore y créer une demande par l'API, même si le site ne le propose plus.
+Restent dans Supabase les tables `soiree_requests` et `soiree_internal_notes`, invisibles sur le site. Leur suppression efface les demandes déjà reçues : elle est proposée dans `docs/propositions/0005_retrait_soirees.sql`, non exécutée.
 
 L'onglet « Services » du dashboard existe toujours, mais ne pilote plus le site public : les deux offres sont dans `src/content/offres.ts`.
 

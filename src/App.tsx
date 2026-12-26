@@ -5,7 +5,7 @@ import { Activate, Login } from './pages/Auth'
 import { AddWine, Catalogue, WineDetail } from './pages/ClientCave'
 import { Dashboard, Journal, Profil } from './pages/Client'
 import {
-  AdminDashboard, AllSoirees, AllWineRequests, Client360Layout, ClientWineRequests, ClientConsumption, ClientJournal, ClientNotes, ClientSoirees, ClientSummary, Clients,
+  AdminDashboard, AllWineRequests, Client360Layout, ClientWineRequests, ClientConsumption, ClientJournal, ClientNotes, ClientSummary, Clients,
   Contacts, Content,
 } from './pages/Admin'
 
@@ -52,11 +52,9 @@ export default function App() {
           <Route path="vin/:lineId" element={<AdminWine />} />
           <Route path="consommation" element={<ClientConsumption />} />
           <Route path="vins" element={<ClientWineRequests />} />
-          <Route path="soirees" element={<ClientSoirees />} />
           <Route path="notes" element={<ClientNotes />} />
           <Route path="journal" element={<ClientJournal />} />
         </Route>
-        <Route path="soirees" element={<AllSoirees />} />
         <Route path="vins" element={<AllWineRequests />} />
         <Route path="contacts" element={<Contacts />} />
         <Route path="contenu" element={<Content />} />

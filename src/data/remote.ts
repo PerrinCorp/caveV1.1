@@ -1,5 +1,5 @@
 import type {
-  Article, AuditEntry, CaveData, Client, ContactRequest, InternalNote, Op, Service, Session, SiteSettings, SoireeRequest, WineRequest,
+  Article, AuditEntry, CaveData, Client, ContactRequest, InternalNote, Op, Service, Session, SiteSettings, WineRequest,
 } from '../lib/types'
 
 export type ClientRow = Client & { bouteilles: number }
@@ -29,9 +29,6 @@ export interface Remote {
   listArticles(includeDrafts?: boolean): Promise<Article[]>
   saveArticle(a: Partial<Article> & { titre: string }): Promise<void>
   getPage(slug: string): Promise<{ titre: string; contenu: string } | null>
-  // Soirées : anciennes demandes, consultées par le conseiller uniquement
-  listSoirees(clientId?: string): Promise<SoireeRequest[]>
-  updateSoiree(id: string, patch: Partial<SoireeRequest>): Promise<void>
   // Demandes d'achat de vin
   listWineRequests(clientId?: string): Promise<WineRequest[]>
   createWineRequest(r: Omit<WineRequest, 'id' | 'creeLe' | 'statut' | 'clientNom'>): Promise<void>

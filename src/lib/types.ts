@@ -146,22 +146,6 @@ export interface Article {
   publieLe?: string
 }
 
-export interface SoireeRequest {
-  id: string
-  clientId: string
-  clientNom?: string
-  dateSouhaitee?: string
-  invites?: number
-  typeSoiree?: string
-  menu?: string
-  budgetVins?: string
-  utiliserCave: boolean
-  remarques?: string
-  statut: 'nouvelle' | 'devis_envoye' | 'confirmee' | 'realisee' | 'annulee'
-  referenceDevis?: string
-  creeLe: string
-}
-
 /** Demande d'achat de vin d'un abonné : Benjamin trouve et vend les vins, règlement hors site. */
 export interface WineRequest {
   id: string

@@ -1,4 +1,4 @@
-import type { Article, AuditEntry, CaveData, Client, ContactRequest, InternalNote, Op, Service, Session, SiteSettings, SoireeRequest, WineRequest } from '../lib/types'
+import type { Article, AuditEntry, CaveData, Client, ContactRequest, InternalNote, Op, Service, Session, SiteSettings, WineRequest } from '../lib/types'
 import { slugify, type ClientRow, type Remote } from './remote'
 import { applyOps } from './apply'
 import { quantiteOf, today } from '../lib/wine'
@@ -11,7 +11,6 @@ interface ServerState {
   audit: Record<string, AuditEntry[]>
   services: Service[]
   articles: Article[]
-  soirees: SoireeRequest[]
   contacts: ContactRequest[]
   wineRequests: WineRequest[]
   settings: SiteSettings
@@ -42,7 +41,7 @@ function load(): ServerState {
   } catch { /* ignore */ }
   const s: ServerState = {
     clients: seedClients(), caves: { [CLAIRE]: seedCave() }, notes: seedNotes(), audit: {},
-    services: seedServices(), articles: seedArticles(), soirees: [], contacts: seedContacts(),
+    services: seedServices(), articles: seedArticles(), contacts: seedContacts(),
     wineRequests: seedWineRequests(), settings: seedSettings(),
   }
   save(s)
@@ -166,17 +165,6 @@ export const demoRemote: Remote = {
     save(s)
   },
   async getPage(slug) { return legalPages[slug] ?? null },
-
-  async listSoirees(clientId) {
-    const all = load().soirees.slice().sort((a, b) => b.creeLe.localeCompare(a.creeLe))
-    return clientId ? all.filter((x) => x.clientId === clientId) : all
-  },
-  async updateSoiree(id, patch) {
-    const s = load()
-    const x = s.soirees.find((y) => y.id === id)
-    if (x) Object.assign(x, patch)
-    save(s)
-  },
 
   async listWineRequests(clientId) {
     const all = load().wineRequests.slice().sort((a, b) => b.creeLe.localeCompare(a.creeLe))
