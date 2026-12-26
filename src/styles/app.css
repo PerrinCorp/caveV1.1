@@ -492,8 +492,10 @@ svg:not([width]) { width: 1.25em; height: 1.25em; flex: none; }
 .offre > * { margin: 0; }
 .offre h3 { font-size: clamp(2.25rem, 4vw, 3rem); }
 .offre-accroche { font-size: var(--t-lg); }
-.offre-prix { display: flex; flex-wrap: wrap; gap: 2px var(--s4); align-items: baseline; margin: 0; }
-.offre-prix span { white-space: nowrap; }
+.offre-prix { display: grid; gap: 2px; margin: 0; }
+/* Écart fixe entre « ou », le prix barré et le prix : une espace seule est trop étroite à côté des grands chiffres. */
+.offre-prix > span { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: .5em; }
+.offre-prix s { text-decoration-thickness: 1.5px; white-space: nowrap; }
 .offre-prix b { font-size: var(--t-xl); }
 .offre-avantages { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--s2); }
 /* Condition d'un avantage, sous son intitulé */

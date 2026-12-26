@@ -10,16 +10,16 @@ import { HERO } from '../content/accueil'
 import { PORTRAIT, PRESENTATION } from '../content/apropos'
 import { CATEGORIES } from '../content/articles'
 import { ACCES_LABEL, FONCTIONNALITES } from '../content/abonnements'
-import { CATALOGUE, OFFRES, offre, type Offre } from '../content/offres'
+import { CATALOGUE, OFFRES, douzeMois, euros, offre, type Offre } from '../content/offres'
 import { PHOTOS } from '../content/photos'
 import { fmtDate } from '../lib/wine'
 
-/** Prix d'une offre : mensuel et annuel toujours visibles ensemble. */
+/** Prix d'une offre : mensuel et annuel toujours visibles ensemble, avec le coût de douze mois barré. */
 function Prix({ o }: { o: Offre }) {
   return (
     <p className="offre-prix num">
-      <span><b>{o.prixMois}</b> / mois</span>
-      <span>ou <b>{o.prixAn}</b> / an</span>
+      <span><b>{euros(o.prixMois)}</b> / mois</span>
+      <span>ou <s><span className="sr-only">au lieu de </span>{euros(douzeMois(o))}</s> <b>{euros(o.prixAn)}</b> / an</span>
     </p>
   )
 }
@@ -396,7 +396,7 @@ export function Contact() {
               <Field label="Abonnement souhaité">
                 <select value={choix} onChange={(e) => setChoix(e.target.value as typeof choix)}>
                   <option value="">Je ne sais pas encore</option>
-                  {OFFRES.map((o) => <option key={o.cle} value={o.cle}>{o.nom} : {o.prixMois} / mois ou {o.prixAn} / an</option>)}
+                  {OFFRES.map((o) => <option key={o.cle} value={o.cle}>{o.nom} : {euros(o.prixMois)} / mois ou {euros(o.prixAn)} / an</option>)}
                 </select>
               </Field>
             )}
