@@ -1,3 +1,4 @@
+import type { Abonnement } from '../content/abonnements'
 import type {
   Article, AuditEntry, CaveData, Client, ContactRequest, InternalNote, Op, Service, Session, SiteSettings, WineRequest,
 } from '../lib/types'
@@ -19,7 +20,8 @@ export interface Remote {
   createClient(input: { prenom: string; nom: string; email: string; telephone?: string }): Promise<Client>
   invite(clientId: string): Promise<void>
   setClientStatus(id: string, statut: Client['statut']): Promise<void>
-  setFinAcces(id: string, date: string | null): Promise<void>
+  /** Seuls les champs présents sont modifiés ; null efface. */
+  setAbonnement(id: string, patch: { abonnement?: Abonnement | null; finAcces?: string | null }): Promise<void>
   listNotes(clientId: string): Promise<InternalNote[]>
   addNote(clientId: string, texte: string): Promise<void>
   listAudit(clientId: string): Promise<AuditEntry[]>

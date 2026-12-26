@@ -120,10 +120,11 @@ export const demoRemote: Remote = {
     if (c) c.statut = statut
     save(s)
   },
-  async setFinAcces(id, date) {
+  async setAbonnement(id, patch) {
     const s = load()
     const c = s.clients.find((x) => x.id === id)
-    if (c) c.finAcces = date || undefined
+    if (c && patch.abonnement !== undefined) c.abonnement = patch.abonnement ?? undefined
+    if (c && patch.finAcces !== undefined) c.finAcces = patch.finAcces ?? undefined
     save(s)
   },
   async listNotes(clientId) { return load().notes.filter((n) => n.clientId === clientId) },

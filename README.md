@@ -11,7 +11,7 @@ En mode démo (variables Supabase vides), les données sont locales à l'apparei
 
 ## Brancher Supabase
 
-1. Créer un projet Supabase, exécuter `supabase/migrations/0001_init.sql`, `0002_security.sql`, `0003_feedback_benjamin.sql` puis `0004_retrait_soirees.sql`.
+1. Créer un projet Supabase, exécuter `supabase/migrations/0001_init.sql`, `0002_security.sql`, `0003_feedback_benjamin.sql`, `0004_retrait_soirees.sql` puis `0005_abonnement.sql`.
 2. Copier `.env.example` vers `.env` et renseigner `VITE_SUPABASE_URL` et `VITE_SUPABASE_ANON_KEY`. Ne jamais y mettre la clé `service_role`. Sans ces deux valeurs, `npm run build` s'arrête, sauf si `VITE_DEMO=true` (version de démo).
 3. Déployer les fonctions (secrets : `SITE_URL`, service role) :
    - `supabase/functions/invite-client` : seul moyen de créer un compte client.
@@ -41,6 +41,7 @@ Cette refonte remplace plusieurs points du feedback plus bas : offres, panneau �
 - Textes et données à modifier dans `src/content/` : `accueil.ts` (haut de page), `offres.ts` (noms, prix, avantages), `abonnements.ts` (ce que chaque offre débloque), `apropos.ts` (présentation et portrait), `service.ts` (températures et conseils), `photos.ts` (crédits et licences).
 - L'onglet « Services » du dashboard ne pilote plus le site public.
 - Soirées et événements retirés de tout le code. La migration `0004_retrait_soirees.sql` supprime définitivement les tables : à exécuter après la mise en ligne, et après avoir vérifié qu'elles ne contiennent pas de vraies demandes.
+- Abonnement de chaque client (`clients.abonnement`, migration 0005) : choisi sur la fiche client du dashboard, affiché dans son espace.
 - La fonction `send-contact` a changé (objet « Événement » retiré) : à redéployer.
 - Captures avant et après : `docs/captures/refonte/`.
 - Mode démo : la clé de stockage passe à `cave-demo-v3`.

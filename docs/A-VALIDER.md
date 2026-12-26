@@ -10,7 +10,6 @@ Ce document rassemble ce qui demande votre accord : choix proposés, listes de c
 | Ajout d'une bouteille par le client | Inchangé : « Ajouter un vin » et le bouton « + » de la fiche restent disponibles |
 | Température des rouges intermédiaires (12 à 16 °C) | « Température à confirmer » sur les fiches concernées |
 | Photo par défaut des nouveaux vins | Automatique : cru, puis région, puis visuel neutre |
-| Abonnement de chaque client en base de données | Fonctionne en démo ; modification proposée, voir la section 5 |
 | Bouton du hero « Accéder à ma carte » | Laissé à « Accéder à ma cave », car « carte » semble être une faute de frappe |
 
 Décidé : l'intervention sur place se fait dans un rayon de 25 km autour de Liège, sur devis (`src/content/abonnements.ts`).
@@ -86,9 +85,11 @@ La conservation « entre 10 et 14 °C » de cet article ne contredit pas la réf
 
 Les articles et pages déjà enregistrés dans Supabase n'ont pas été relus : le projet n'y a pas accès. Seul le nom de la catégorie « Accords mets et vins » y est corrigé à l'affichage.
 
-## 5. Base de données : proposition
+## 5. Base de données
 
-`docs/propositions/0005_abonnement.sql` ajoute l'abonnement de chaque client et, si vous le souhaitez, la catégorie de service de chaque vin. Le fichier n'est pas dans `supabase/migrations/` et n'a pas été exécuté. Tant qu'il n'est pas validé, l'abonnement s'affiche seulement dans la démo.
+Décidé : chaque client a un abonnement, Digital ou Sommelier, choisi par le conseiller sur la fiche client. **La migration `supabase/migrations/0005_abonnement.sql` reste à exécuter sur Supabase.** Les clients existants sont « Non renseigné » jusqu'à votre choix.
+
+À décider : régler la catégorie de service de chaque vin depuis le dashboard (`docs/propositions/0006_categorie_service.sql`, non exécutée).
 
 ## 6. Dashboard admin
 
